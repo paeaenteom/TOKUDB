@@ -1,0 +1,8 @@
+{"gorenger": {"groups": [
+  {"id":"b1","ko":"독립 괴인","jp":null,"gauge":"INDEP.","cats":["독립 괴인"],"lead":"소속 · 흑십자군 (黒十字軍) — 대간부 없이 직접 출격"},
+  {"id":"b2","ko":"일륜가면기","jp":null,"gauge":"NICHIRIN","cats":["일륜가면 시기"],"lead":"대간부 · 일륜가면 (日輪仮面) — 부하 없이 단독 지휘"},
+  {"id":"b3","ko":"강철군단","jp":"鋼鉄軍団","gauge":"STEEL","cats":["강철군단"],"lead":"통솔 · 철인가면 테무진 장군 (鉄人仮面テムジン将軍)"},
+  {"id":"b4","ko":"분화군단","jp":"噴火軍団","gauge":"ERUPT.","cats":["분화군단"],"lead":"통솔 · 화산가면 마그만 장군 (火の山仮面マグマン将軍)"},
+  {"id":"b5","ko":"아프리카군단","jp":"アフリカ軍団","gauge":"AFRICA","cats":["아프리카군단"],"lead":"통솔 · 골든가면 대장군 (ゴールデン仮面大将軍)"},
+  {"id":"b6","ko":"번외","jp":null,"gauge":"EXTRA","cats":["영화 한정","이벤트쇼 한정"],"lead":"소속 · 흑십자군 (黒十字軍) — 본편 밖(영화·이벤트쇼)"}],
+ "fallbackJp":"黒十字軍", "sources":["ja.wikipedia 秘密戦隊ゴレンジャー","en.wikipedia Himitsu Sentai Gorenger"]}}
