@@ -164,6 +164,17 @@ test.describe('모바일 390×844', () => {
     expect(data.x).toBeGreaterThanOrEqual(0);
     expect(data.x + data.width).toBeLessThanOrEqual(390);
   });
+  test('군단 띠: 고른 칸이 띠 가운데로 밀려 온다', async ({ page }) => {
+    await go(page, 'gorenger');
+    await mainTab(page, 'VILLAIN').click();
+    const band = page.locator('.band.sub');
+    expect(await band.evaluate((el) => el.scrollLeft)).toBe(0);
+    await subTab(page, '강철군단').evaluate((el: HTMLElement) => el.click());           // 띠 끝에 걸친 칸이라 click 을 직접 부름
+    await expect(page.locator('.slot')).toHaveCount(22);
+    const off = await band.evaluate((el) => { const t = el.querySelector<HTMLElement>('.tab.on')!.getBoundingClientRect(), b = el.getBoundingClientRect(); return (t.left + t.width / 2) - (b.left + b.width / 2); });
+    expect(await band.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    expect(Math.abs(off)).toBeLessThan(2);
+  });
 });
 
 test.describe('움직임 줄이기', () => {
