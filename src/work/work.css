@@ -77,6 +77,13 @@ html,body{margin:0;background:#0b0f14}
 .c3 .paint{z-index:2;background:url(/img/grain.webp) 0 0/512px;opacity:.35}                              /* 그림 위까지 덮는 거친 반점 */
 /* 흰 반점은 화면 픽셀 크기 그대로 그려져야 까슬까슬함 → 반점 층만 카드 배율을 되돌려(×1/k) 1:1로 그림. 두 층이 같은 자리에 겹쳐서 반점이 또렷해짐 */
 .c3 .face::after,.c3 .paint{inset:auto;left:0;top:0;width:calc(100%*var(--k));height:calc(100%*var(--k));transform:scale(calc(1/var(--k)));transform-origin:0 0}
+/* 화면 배율이 1 보다 크면(윈도 125~150%, 폰 2~3배) 타일 1픽셀 = 화면 1픽셀이 되게 타일을 줄인다(512px ÷ 배율). 안 그러면 반점이 늘어나 뭉개짐 */
+@media (min-resolution:1.25dppx){.c3 .face::after,.c3 .paint{background-size:409.6px}}
+@media (min-resolution:1.5dppx){.c3 .face::after,.c3 .paint{background-size:341.333px}}
+@media (min-resolution:1.75dppx){.c3 .face::after,.c3 .paint{background-size:292.571px}}
+@media (min-resolution:2dppx){.c3 .face::after,.c3 .paint{background-size:256px}}
+@media (min-resolution:2.5dppx){.c3 .face::after,.c3 .paint{background-size:204.8px}}
+@media (min-resolution:3dppx){.c3 .face::after,.c3 .paint{background-size:170.667px}}
 .c3 .bevel{inset:0;z-index:4;border-radius:12px;box-shadow:inset 2px 2px 0 #ffffff1f,inset -2px -2px 0 #00000099,inset 9px 9px 0 -2px #ffffff08}
 .c3 .groove{inset:10px;z-index:4;border-radius:6px;box-shadow:inset 1px 1px 0 #000c,1px 1px 0 #ffffff1a}  /* 새긴 테두리 홈 */
 .c3 .fig{z-index:1;left:50%;bottom:19%;height:74%;transform:translateX(-50%)}

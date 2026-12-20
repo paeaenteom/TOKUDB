@@ -196,6 +196,16 @@ test.describe('모바일 390×844', () => {
   });
 });
 
+test.describe('화면 배율 2', () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test('반점 타일은 화면 픽셀 1:1 (512px ÷ 배율)', async ({ page }) => {
+    await go(page, 'gorenger');
+    await expect(page.locator('.slot .paint').first()).toHaveCSS('background-size', '256px auto');
+    expect(await page.locator('.slot .face').first().evaluate((el) => getComputedStyle(el, '::after').backgroundSize)).toBe('256px auto');
+  });
+});
+
 test.describe('움직임 줄이기', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
