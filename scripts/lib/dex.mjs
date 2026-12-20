@@ -35,7 +35,8 @@ export function findDataBlock(text) {
 
 export function injectData(html, dex) {
   const at = html.indexOf(PLACEHOLDER);
-  if (at === -1) throw new Error(`placeholder ${PLACEHOLDER} not found`);
+  // 편집기의 HTML 내보내기(DATA 가 박힌 옛 화면 사본)로 덮어쓰면 여기서 멈춘다
+  if (at === -1) throw new Error(`public/DB/index.html 에 자리표시 "const DATA = ${PLACEHOLDER};" 가 없음 — 이 파일은 되돌리고, 데이터는 data/dex.json 을 바꾼다(편집기의 dex.json 내보내기)`);
   // slice로 붙임: String.replace는 데이터 안의 $& 같은 패턴을 바꿔 버린다
   return html.slice(0, at) + JSON.stringify(dex) + html.slice(at + PLACEHOLDER.length);
 }

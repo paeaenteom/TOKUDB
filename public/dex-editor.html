@@ -356,6 +356,9 @@ body.editing .ed-btn{display:inline-flex}
 .ed-btn.primary:hover{filter:brightness(1.08)}
 .ed-pending{display:none;font-family:var(--mono);font-size:10px;color:var(--faint);white-space:nowrap}
 body.editing .ed-pending{display:inline}
+/* 버튼 아래 한 줄 안내 — 줄 너비를 안 먹게 띄워 둔다(편집 줄이 이미 1240px를 넘침) */
+#edExpJson{position:relative}
+.ed-cap{position:absolute;top:100%;left:50%;transform:translateX(-50%);padding-top:1px;font-size:10px;line-height:12px;font-weight:400;color:var(--ed);white-space:nowrap;pointer-events:none}
 @media(max-width:900px){.ed-pending{display:none!important}.ed-btn span.lbl{display:none}}
 
 /* 편집 모드 배너 스트라이프 */
@@ -5914,31 +5917,24 @@ function edUpdatePending(){
 }
 
 /* ---- 내보내기 ---- */
-/* 배포 라우팅 설정 — dex-deploy.zip에 항상 동봉해서 저장소 루트로 같이 나가게 한다.
-   이게 없으면 /IMG/… , /DB/시리즈/작품/ 같은 딥링크(직접 접속·새로고침·공유)가
-   Vercel에서 404 NOT_FOUND 남. SPA 리라이트가 필수라 매 배포마다 루트에 있어야 함.
+/* 배포 라우팅 설정 — dex-deploy.zip에 동봉돼 저장소 루트의 vercel.json을 덮어쓴다.
+   ※ 저장소 루트 vercel.json과 한 글자도 다르면 안 됨 — 그쪽을 고치면 여기도 같이 (tests/editor.test.mjs가 지킴)
    ⚠ 수정 시 주의 (2026-07 실제 장애 원인):
    ① destination에 .html 금지 — cleanUrls가 빌드 때 확장자를 지워서 404 남 (vercel/vercel#6694)
-   ② source는 "/DB/(.*)" 형태 유지 — ":path*"는 꼬리 슬래시(/DB/x/)를 매칭 못해 404 남
-   ③ "regions":["hnd1"](도쿄) 유지 — /api/news가 TTFC 신착 페이지의 GEO_BLOCKED를 통과하려면 필요
-   ④ /summ/·/wapon·/unpack 리라이트도 유지 — 빼면 캐릭터API·WAPON·UNPACK 딥링크 깨짐
-   ※ 이 상수는 라이브 vercel.json과 반드시 일치시킬 것 (배포 ZIP이 루트 vercel.json을 덮어씀) */
+   ② source는 "/DB/(.+)" 같은 정규식 형태 유지 — ":path*"는 꼬리 슬래시(/DB/x/)를 매칭 못해 404 남
+   ③ "regions":["hnd1"](도쿄) 유지 — /api/news가 TTFC 신착 페이지의 GEO_BLOCKED를 통과하려면 필요 */
 const ED_VERCEL_JSON = `{
   "cleanUrls": true,
-  "regions": ["hnd1"],
+  "regions": [
+    "hnd1"
+  ],
   "rewrites": [
     { "source": "/i/(.*)", "destination": "/api/img?p=$1" },
     { "source": "/summ/(.*)", "destination": "/api/char?p=$1" },
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/IMG", "destination": "/DB/search" },
     { "source": "/IMG/(.*)", "destination": "/DB/search" },
-    { "source": "/DB/(.*)", "destination": "/DB" },
-    { "source": "/wapon", "destination": "/WAPON" },
-    { "source": "/wapon/(.*)", "destination": "/WAPON" },
-    { "source": "/unpack", "destination": "/UNPACK" },
-    { "source": "/unpack/(.*)", "destination": "/UNPACK" },
-    { "source": "/dal", "destination": "/DAL" },
-    { "source": "/dal/(.*)", "destination": "/DAL" },
-    { "source": "/sim/(.*)", "destination": "/sim" }
+    { "source": "/DB/(.+)", "destination": "/api/meta?p=$1" }
   ]
 }
 `;
@@ -5958,6 +5954,12 @@ function edExportHtml(){
   edDownload(new Blob([t],{type:'text/html'}),ED.fileName||'index.html');
   ED.dirty=false;
   edToastMsg('index.html 저장 완료');
+}
+/* 배포 기준 데이터: 저장소의 data/dex.json (빌드가 이걸로 DB/index.html·작품 페이지를 찍는다) */
+function edExportJson(){
+  edDownload(new Blob([JSON.stringify(DATA,null,2)],{type:'application/json'}),'dex.json');
+  ED.dirty=false;
+  edToastMsg('dex.json 저장 완료 — 저장소의 data/dex.json을 이 파일로 바꿔줘 (배포는 이 파일 기준)');
 }
 async function edExportImgs(){
   if(!ED.pendingImages.size){edToastMsg('내보낼 신규 이미지가 없어.',true);return;}
@@ -7165,6 +7167,7 @@ function edOpenSitePanel(){
     <button type="button" class="ed-btn" id="edCheckBtn" title="이미지 경로 전수 점검">🔍<span class="lbl"> 점검</span></button>
     <button type="button" class="ed-btn" id="edImgSearchBtn" title="사이트 안 사진 관리: 3분류 태그(이름·폼·행동) + 필터 + 드롭 업로드">🖼<span class="lbl"> 이미지 관리</span></button>
     <button type="button" class="ed-btn" id="edExpHtml" title="index.html만 다운로드">HTML</button>
+    <button type="button" class="ed-btn" id="edExpJson" title="지금 편집 중인 데이터를 dex.json으로 다운로드 — 저장소의 data/dex.json을 이 파일로 바꾸면 배포에 반영돼">JSON<span class="lbl ed-cap" id="edExpJsonHint">↑ 배포는 이거 · data/dex.json 교체</span></button>
     <button type="button" class="ed-btn" id="edExpImgs" title="신규 이미지만 ZIP">IMG ZIP</button>
     <button type="button" class="ed-btn primary" id="edExpAll" title="vercel.json(라우팅) + index.html + 신규 이미지 전체 배포 ZIP — 저장소 루트에 덮어쓰기">📦<span class="lbl"> 배포 ZIP</span></button>
   `;
@@ -7943,6 +7946,7 @@ document.addEventListener('keydown',e=>{
 
 document.getElementById('edCheckBtn').addEventListener('click',edIntegrity);
 document.getElementById('edExpHtml').addEventListener('click',edExportHtml);
+document.getElementById('edExpJson').addEventListener('click',edExportJson);
 document.getElementById('edExpImgs').addEventListener('click',edExportImgs);
 document.getElementById('edExpAll').addEventListener('click',edExportAll);
 
