@@ -34,7 +34,7 @@ test('Review Focus 4: 작품 주소를 바로 열면 새 페이지', async ({ pa
 // 아래 둘: 그 주소에 새 페이지가 없는 경우(서버가 기존 도감을 내줌)를 흉내 — 한 번만 넘기고 옛 작품 화면으로 떨어져야 한다
 const legacyAt = async (page: Page, delay = 0) => {
   let hits = 0;
-  await page.route((u) => u.pathname.replace(/\/$/, '') === WORK, async (route) => {
+  await page.route((u) => decodeURIComponent(u.pathname).replace(/\/$/, '') === WORK, async (route) => {
     hits++;
     const res = await route.fetch({ url: new URL('/DB/', route.request().url()).href });
     if (delay) await new Promise((r) => setTimeout(r, delay));
@@ -66,6 +66,15 @@ test('새 페이지가 없으면: 바로 열기 → 한 번만 다시 받고 옛
   await page.waitForTimeout(1000);
   expect(hits()).toBe(2);                                                              // 처음 + 다시 받기 1번, 그 뒤로는 안 되풀이
   expect(decodeURIComponent(new URL(page.url()).hash)).toBe('#アカレンジャー');
+});
+
+test('새 페이지가 없으면: 퍼센트 인코딩된 주소도 같은 작품으로 읽는다(그 주소 그대로 한 번만 다시 받음)', async ({ page }) => {
+  const hits = await legacyAt(page);
+  await page.goto('/DB/sentai/%67orenger');                                            // %67 = g
+  await expect(page.locator('#view-work')).toBeVisible();
+  await page.waitForTimeout(1000);
+  expect(hits()).toBe(2);
+  expect(new URL(page.url()).pathname).toBe('/DB/sentai/%67orenger');                  // 풀어서 견주므로 같은 주소로 알아본다(다른 주소로 안 옮김)
 });
 
 test('기존 화면 세 곳이 공용 토큰(css/tokens.css)을 쓴다', async ({ page }) => {
