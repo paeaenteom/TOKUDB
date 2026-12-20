@@ -7,6 +7,7 @@ test.beforeEach(({ page }) => { errors = []; page.on('pageerror', (e) => errors.
 test.afterEach(() => { expect(errors).toEqual([]); });
 
 test('dex.json 내보내기 = 지금 편집 중인 DATA', async ({ page }) => {
+  test.slow();                                                                         // 580KB 문서: 다른 테스트와 같이 처음 돌 때 30초에 바짝 붙는다
   await page.goto('/dex-editor');
   await page.click('#edGateSelf');                                                     // 내장 데이터로 시작(edUseSelf) → 편집 모드
   await expect(page.locator('#edGate')).toBeHidden();
