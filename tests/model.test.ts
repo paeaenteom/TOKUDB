@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { loadDex, listWorks } from '../scripts/lib/dex.mjs';
-import { kanaOf, reliefPath, buildWorkView } from '../src/lib/model.ts';
+import { kanaOf, reliefPath, buildWorkView, findCard } from '../src/lib/model.ts';
 
 const corps = JSON.parse(readFileSync('data/corps.json', 'utf8'));
 const works = listWorks(loadDex());
@@ -99,6 +99,30 @@ describe('buildWorkView — tiga (빈 데이터)', () => {
     expect(v.heroes.every((h) => h.chips.length === 0)).toBe(true);
     expect(v.villains.every((c) => !c.chips.includes(''))).toBe(true);
     expect(v.villains[0].chips).toEqual(['초고대괴수']);
+  });
+});
+
+describe('findCard — 주소 뒤 #이름', () => {
+  const g = buildWorkView(pick('gorenger'), corps, { hasFile }), t = buildWorkView(pick('tiga'), corps, { hasFile });
+
+  it('기존 도감이 붙이던 이름: 히어로 = 사람 이름 jp, 빌런 = jp(군단 안의 그 카드)', () => {
+    expect(findCard(g, '海城剛')).toEqual({ sec: 0, grp: 0, card: g.heroes[0] });
+    const steel = findCard(g, '砲丸仮面')!;
+    expect([steel.sec, steel.grp, steel.card.name]).toEqual([1, 2, '포환가면']);
+    expect(steel.card).toBe(g.groups![2].cards[0]);
+  });
+  it('jp 가 겹치면 기존 도감처럼: 먼저 나온 히어로가 jp, 빌런은 한국어 이름', () => {
+    expect(findCard(t, 'カミーラ')!.card).toBe(t.heroes[2]);
+    expect(findCard(t, '카밀라')).toEqual({ sec: 1, grp: 0, card: t.villains[86] });
+    expect(t.villains[86].kana).toBe('カミーラ');
+  });
+  it('폼 주소(#アカレンジャー)·한국어 전사 이름은 그 히어로로', () => {
+    expect(findCard(g, 'アカレンジャー')!.card).toBe(g.heroes[0]);
+    expect(findCard(g, '아카레인저')!.card).toBe(g.heroes[0]);
+  });
+  it('모르는 이름·빈 값·카드가 없는 것(폼·군단 이름)은 null', () => {
+    for (const h of ['', '없는 이름', '黒十字軍', '鋼鉄軍団']) expect(findCard(g, h), h).toBe(null);
+    expect(findCard(t, 'マルチタイプ')).toBe(null);
   });
 });
 

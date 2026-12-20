@@ -39,6 +39,18 @@ function villainCard(k: any, i: number, small: string): Card {
   };
 }
 
+/* 주소 뒤 #이름 → 카드. 기존 도감(public/DB/index.html 의 hashIndex)이 붙이던 이름을 먼저 본다:
+   히어로 = 사람 이름 jp(small), 빌런 = jp(kana), jp 가 겹친 빌런 = 한국어 이름(name).
+   그 다음 히어로의 전사 이름(kana·name) — 기존 도감의 폼 주소(#アカレンジャー)가 그 히어로 카드로 온다. 없으면 null */
+export function findCard(view: WorkView, h: string): { sec: number; grp: number; card: Card } | null {
+  if (!h) return null;
+  const hs = view.heroes.map((card) => ({ sec: 0, grp: 0, card }));
+  const vs = view.groups ? view.groups.flatMap((g, grp) => g.cards.map((card) => ({ sec: 1, grp, card })))   // 화면이 그리는 건 군단의 카드
+                         : view.villains.map((card) => ({ sec: 1, grp: 0, card }));
+  const by = (list: typeof hs, k: 'small' | 'kana' | 'name') => list.find((x) => x.card[k] === h);
+  return by(hs, 'small') ?? by(vs, 'kana') ?? by(vs, 'name') ?? by(hs, 'kana') ?? by(hs, 'name') ?? null;
+}
+
 // corps = data/corps.json 전체(slug 로 찾는다). hasFile 은 public/DB 기준 경로를 받는다 — 모델은 브라우저에서도 돌아 파일을 직접 못 본다
 export function buildWorkView(
   x: { skey: string; slug?: string; series: any; work: any },

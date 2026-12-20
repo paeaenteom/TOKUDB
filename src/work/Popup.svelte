@@ -6,7 +6,8 @@
   import StoneCard from './StoneCard.svelte';
   import type { Card } from '../lib/model';
 
-  let { seriesJp, logo }: { seriesJp: string; logo: string | null } = $props();
+  // onchange: 열린 카드가 바뀔 때(열림 = 그 카드, 닫힘 = null)
+  let { seriesJp, logo, onchange }: { seriesJp: string; logo: string | null; onchange: (c: Card | null) => void } = $props();
   let dp: HTMLElement, mv: HTMLElement, big: HTMLElement, data: HTMLElement, dim: HTMLElement, x: HTMLElement;
   let card = $state<Card | null>(null);   // 팝업에 그려진 카드(닫아도 남겨 둠: .dp 가 안 보이는 상태)
 
@@ -106,14 +107,14 @@
     if (!slot.matches(':hover')) bx().style.removeProperty('--c');
     const f = document.activeElement;         /* 초점이 팝업 안이거나 아무 데도 없으면(Tab 으로 페이지 밖에 나갔다 옴) 연 슬롯으로 돌려준다 */
     if (!f || f === document.body || dp.contains(f)) slot.focus({ preventScroll: true });
-    cur = null;
+    cur = null; onchange(null);
   }
   export async function open(slot: HTMLElement, c: Card) {
     if (busy || cur) return; busy = true; cur = slot;
     try {
       behind(true);
       bx().style.setProperty('--c', hue(slot));
-      card = c; await tick();               /* Svelte 가 큰 카드와 글을 그린 뒤에 잰다 */
+      card = c; onchange(c); await tick();               /* Svelte 가 큰 카드와 글을 그린 뒤에 잰다 */
       c3 = big.querySelector<HTMLElement>('.c3')!; eds = [...c3.querySelectorAll<HTMLElement>('.ed')]; pose(0, 0);
       dp.style.setProperty('--h', hue(slot));
       dp.classList.add('show'); layout(); build(slot);

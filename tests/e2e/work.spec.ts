@@ -290,6 +290,108 @@ test.describe('티가 (군단 설정·색·그림 없음)', () => {
   });
 });
 
+test.describe('머리 메뉴', () => {
+  for (const [slug, skey] of [['gorenger', 'sentai'], ['tiga', 'ultra']]) test(`링크 4개: ${slug}`, async ({ page }) => {
+    await go(page, slug);
+    const links = page.locator('.top .nav a');
+    await expect(links).toHaveText(['SPOTLIGHT', 'ARCHIVE', 'NEWS', 'UPDATE']);
+    expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/', '/DB/' + skey, '/#news', '/#broadcast']);
+    await expect(links.first()).toHaveCSS('text-decoration-line', 'none');             // 글자만이던 때와 같은 모양
+    expect(await links.first().evaluate((el) => getComputedStyle(el).color === getComputedStyle(el.parentElement!).color)).toBe(true);
+  });
+
+  test('NEWS·UPDATE 가 가리키는 자리가 홈에 있다', async ({ request }) => {
+    const home = await (await request.get('/')).text();
+    for (const id of ['news', 'broadcast']) expect(home.includes(`<section id="${id}">`), id).toBe(true);
+  });
+});
+
+// 기존 도감은 팝업을 열 때 주소 뒤에 #이름을 붙였다(공유된 옛 링크) → 새 페이지도 그 카드의 상세를 연다
+test.describe('주소 뒤 #이름', () => {
+  const hash = (page: Page) => decodeURIComponent(new URL(page.url()).hash);
+  const inView = async (page: Page) => {
+    const b = (await page.locator('.dp .big').boundingBox())!, vh = page.viewportSize()!.height;
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.y + b.height).toBeLessThanOrEqual(vh);
+  };
+
+  // 海城剛 = 기존 도감의 영웅 팝업 주소, アカレンジャー = 폼 팝업 주소(새 페이지엔 폼이 없어 그 히어로로)
+  for (const h of ['海城剛', 'アカレンジャー']) test(`히어로 #${h} → 아카레인저 상세, 닫으면 주소에서 떼어 낸다`, async ({ page }) => {
+    await page.goto(URLS.gorenger + '#' + encodeURIComponent(h));
+    await opened(page);
+    await expect(page.locator('.dp h3')).toHaveText('아카레인저');
+    await expect(page.locator('.slot.act')).toHaveAttribute('aria-label', '아카레인저 상세 보기');
+    expect(hash(page)).toBe('#海城剛');                                                 // 기존 도감이 쓰던 이름으로 맞춘다
+    await page.keyboard.press('Escape');
+    await closed(page);
+    expect(page.url().endsWith(URLS.gorenger)).toBe(true);
+  });
+
+  test('빌런 #이름: 그 군단 탭으로 가서 연다', async ({ page }) => {
+    await page.goto(URLS.gorenger + '#' + encodeURIComponent('砲丸仮面'));
+    await opened(page);
+    await expect(mainTab(page, 'VILLAIN')).toHaveClass(/on/);
+    await expect(subTab(page, '강철군단')).toHaveClass(/on/);
+    await expect(page.locator('.slot')).toHaveCount(22);
+    await expect(page.locator('.dp h3')).toHaveText('포환가면');
+    await inView(page);
+  });
+
+  test('티가: jp 가 같은 히어로·빌런은 기존 도감처럼 갈린다, 긴 목록 아래쪽 카드도 화면 안에', async ({ page }) => {
+    await page.goto(URLS.tiga + '#' + encodeURIComponent('カミーラ'));
+    await opened(page);
+    await expect(page.locator('.dp .who')).toHaveText('카밀라 (カミーラ)');              // 히어로 칸의 카밀라
+    await expect(page.locator('.slot').nth(2)).toHaveClass(/act/);                       // 이름이 같은 '어둠의 거인' 셋 중 그 카드
+    await page.goto('about:blank');                                                      // #만 다른 주소는 다시 안 받는다 → 한 번 나갔다 온다
+    await page.goto(URLS.tiga + '#' + encodeURIComponent('카밀라'));
+    await opened(page);
+    await expect(mainTab(page, 'VILLAIN')).toHaveClass(/on/);
+    await expect(page.locator('.dp h3')).toHaveText('카밀라');
+    await expect(page.locator('.dp dt')).toHaveText(['소개', '분류']);
+    await expect(page.locator('.slot').nth(86)).toHaveClass(/act/);
+    await inView(page);
+    expect(hash(page)).toBe('#카밀라');
+  });
+
+  for (const h of [encodeURIComponent('없는 이름'), encodeURIComponent('マルチタイプ'), '%E0%A4%A', '']) test(`모르는 이름·깨진 주소(#${h})는 아무것도 안 연다`, async ({ page }) => {
+    await page.goto(URLS.gorenger + '#' + h);
+    await expect(page.locator('.slot')).toHaveCount(6);
+    await page.waitForTimeout(300);
+    await expect(page.locator('.dp.show, .slot.act, .dim.on, [inert]')).toHaveCount(0);
+    await expect(mainTab(page, 'HERO')).toHaveClass(/on/);
+    expect(new URL(page.url()).hash).toBe(h ? '#' + h : '');                             // 주소도 그대로
+  });                                                                                    // 스크립트 오류는 afterEach 가 본다
+
+  test('카드를 눌러 열면 주소에 #이름, 닫으면 떼고, 기록은 안 쌓인다', async ({ page }) => {
+    await go(page, 'gorenger');
+    const len = await page.evaluate(() => history.length);
+    await mainTab(page, 'VILLAIN').click();
+    await slot(page, '황금가면').click();
+    await opened(page);
+    expect(hash(page)).toBe('#黄金仮面');
+    await page.keyboard.press('Escape');
+    await closed(page);
+    expect(page.url().endsWith(URLS.gorenger)).toBe(true);
+    expect(await page.evaluate(() => history.length)).toBe(len);
+    await page.reload();                                                                 // 닫은 뒤 새로고침: 다시 안 열린다
+    await expect(page.locator('.slot').first()).toBeVisible();
+    await page.waitForTimeout(300);
+    await closed(page);
+  });
+
+  test.describe('모바일', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+    test('#이름으로 열어도 카드 폭이 맞고 팝업은 세로', async ({ page }) => {
+      await page.goto(URLS.gorenger + '#' + encodeURIComponent('海城剛'));
+      await opened(page);
+      await expect(page.locator('.dp')).toHaveClass(/vert/);
+      const tops = await page.locator('.slot').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+      expect(new Set(tops.slice(0, 3)).size).toBe(1);                                    // 한 줄 3장
+      expect(tops[3]).toBeGreaterThan(tops[0]);
+    });
+  });
+});
+
 test.describe('serve-dist 주소 규칙 (R3) · 번들 (R11)', () => {
   test('실제 파일 먼저, 그다음 리라이트. 대소문자 구분', async ({ request }) => {
     const stone = await request.get('/img/stone.webp');

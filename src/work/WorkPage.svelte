@@ -1,8 +1,8 @@
 <script lang="ts">
   /* 작품 페이지(v24 목업): 머리(게이지·작품 이름) → 설계도 띠 탭(HERO/VILLAIN, 군단) → 카드 슬롯 → 카드 상세(Popup).
      .bx 의 --c(강조색)·--bw(폭)는 여기와 Popup 이 직접 넣는다(마크업의 style 은 비워 둠). */
-  import { tick } from 'svelte';
-  import type { Card, WorkView } from '../lib/model';
+  import { onMount, tick } from 'svelte';
+  import { findCard, type Card, type WorkView } from '../lib/model';
   import Backdrop from './Backdrop.svelte';
   import Gauge from './Gauge.svelte';
   import Band from './Band.svelte';
@@ -37,6 +37,24 @@
     if (popup.locked()) return;
     if (slot) bx.style.setProperty('--c', getComputedStyle(slot).getPropertyValue('--h').trim()); else bx.style.removeProperty('--c');
   }
+  /* 주소 뒤 #이름(기존 도감이 팝업마다 붙이던 것 — 공유된 옛 링크): 그 카드의 탭으로 가서 상세를 연다. 모르는 이름이면 그대로 둔다 */
+  onMount(async () => {
+    let h = location.hash.slice(1);
+    try { h = decodeURIComponent(h); } catch {}
+    const hit = findCard(view, h);
+    if (!hit) return;
+    sec = hit.sec; if (hit.sec) grp = hit.grp;       // rise() 없이: 카드가 떠오르는 중이면 팝업이 자리를 잘못 잰다
+    bx.style.setProperty('--bw', String(bx.clientWidth));   // 아래 ResizeObserver 의 첫 알림보다 먼저 연다 → 모바일 카드 폭을 지금 정해 둔다
+    await tick();
+    const el = bx.querySelectorAll<HTMLElement>('.slot')[cards.indexOf(hit.card)];
+    el.scrollIntoView({ block: 'nearest' });
+    popup.open(el, hit.card);
+  });
+  /* 연 카드의 이름을 주소 뒤에 붙이고 닫으면 뗀다(기록은 안 쌓음). 다시 열면 바로 그 카드로 돌아오는 이름만 쓴다(같은 이름이 둘이면 안 붙임) */
+  function setHash(c: Card | null) {
+    const k = c && [c.small, c.kana, c.name].find((k) => findCard(view, k)?.card === c);
+    history.replaceState(history.state, '', k ? '#' + encodeURIComponent(k) : location.pathname + location.search);
+  }
   // 모바일 카드 폭 계산용(work.css .slots --cw)
   $effect(() => {
     const ro = new ResizeObserver(() => bx.style.setProperty('--bw', String(bx.clientWidth)));
@@ -67,7 +85,7 @@
 <div class="bx" bind:this={bx}>
   <Backdrop keyVisual={view.keyVisual} />
   <div class="top">
-    <div class="nav mono"><span>SPOTLIGHT</span><span>ARCHIVE</span><span>NEWS</span><span>UPDATE</span></div>
+    <div class="nav mono"><a href="/">SPOTLIGHT</a><a href="/DB/{view.skey}">ARCHIVE</a><a href="/#news">NEWS</a><a href="/#broadcast">UPDATE</a></div>
     <div class="sws">
       {#if view.keyVisual}<label class="sw mono" title="키비주얼">⚙<span class="swt"> 키비주얼</span> <input type="checkbox" id="kvsw"></label>{/if}
     </div>
@@ -81,7 +99,7 @@
       <div class="chips">{#each view.chips as c}<span class="chip">{c}</span>{/each}</div>
     </div>
   </div>
-  <Popup bind:this={popup} seriesJp={view.seriesJp} logo={view.logo} />
+  <Popup bind:this={popup} seriesJp={view.seriesJp} logo={view.logo} onchange={setHash} />
   <Band label="구분" left={dwg} right="SCALE 1:1" active={sec} onpick={pickSec}
     tabs={[{ mark: 'A', text: 'HERO', count: view.heroes.length }, { mark: 'B', text: 'VILLAIN', count: view.villains.length }]} />
   <!-- 고른 묶음만 그린다 → 숨은 탭의 그림은 보일 때 불러온다 -->
