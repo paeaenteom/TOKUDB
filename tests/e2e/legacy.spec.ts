@@ -20,6 +20,9 @@ test('시리즈 주소는 기존 화면, 작품 카드를 누르면 새 페이�
   await page.goBack();                                                                 // 뒤로 한 번이면 시리즈 화면(기록에 작품 주소가 덤으로 안 쌓임)
   await expect(page).toHaveURL(/\/DB\/sentai\/?$/);
   await expect(page.locator('#view-series')).toBeVisible();
+  await card(page).click();                                                            // 금방 돌아와 다시 눌러도 새 페이지(되풀이 막이에 안 걸림)
+  await atWork(page);
+  await expect(page.locator('.band').first()).toBeVisible();
 });
 
 test('Review Focus 4: 작품 주소를 바로 열면 새 페이지', async ({ page }) => {

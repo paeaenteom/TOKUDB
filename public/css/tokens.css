@@ -3,8 +3,9 @@
 :root{
   --bg:#0b0f14; --ink:#e6ebf1; --line:#1d2731;
   --c:#8a96a3;   /* 기본 강조색(회색). 카드·팝업은 저마다 자기 --c 를 준다 */
-  --mono:'Share Tech Mono',ui-monospace,Consolas,monospace;
-  --kr:'Noto Sans KR',system-ui,sans-serif;
+  /* 글꼴: 작품 페이지와 같은 Share Tech Mono · Noto Sans KR. 예비 글꼴은 기존 화면 것 그대로(바꾸면 → 같은 글자의 폭이 달라져 줄이 밀린다) */
+  --mono:'Share Tech Mono',monospace;
+  --kr:'Noto Sans KR',sans-serif;
   --txt:var(--ink);   /* 홈은 글자색을 --txt 라고 부른다 */
   /* --jp(일본어 글꼴)는 그대로 둔다: 한국어 글꼴을 앞에 두면 한자 모양이 한국식으로 바뀐다 */
 }
