@@ -5917,7 +5917,8 @@ function edUpdatePending(){
 }
 
 /* ---- 내보내기 ---- */
-/* 배포 라우팅 설정 — dex-deploy.zip에 동봉돼 저장소 루트의 vercel.json을 덮어쓴다.
+/* ZIP 두 개는 저장소 루트에 그대로 풀리는 구조: vercel.json · data/dex.json · public/DB/img/…
+   배포 라우팅 설정 — dex-deploy.zip에 동봉돼 저장소 루트의 vercel.json을 덮어쓴다.
    ※ 저장소 루트 vercel.json과 한 글자도 다르면 안 됨 — 그쪽을 고치면 여기도 같이 (tests/editor.test.mjs가 지킴)
    ⚠ 수정 시 주의 (2026-07 실제 장애 원인):
    ① destination에 .html 금지 — cleanUrls가 빌드 때 확장자를 지워서 404 남 (vercel/vercel#6694)
@@ -5966,20 +5967,18 @@ function edExportJson(){
 async function edExportImgs(){
   if(!ED.pendingImages.size){edToastMsg('내보낼 신규 이미지가 없어.',true);return;}
   const zip=new JSZip();
-  for(const [p,info] of ED.pendingImages)zip.file('DB/'+p,info.blob);
+  for(const [p,info] of ED.pendingImages)zip.file('public/DB/'+p,info.blob);
   edDownload(await zip.generateAsync({type:'blob'}),'dex-images.zip');
-  edToastMsg('이미지 ZIP 저장 완료');
+  edToastMsg('이미지 ZIP 저장 완료 — 저장소 루트에 풀면 public/DB/ 아래로 들어가');
 }
 async function edExportAll(){
-  const t=edBuildFullText();
-  if(!t){edToastMsg('원본 텍스트가 없어 — 먼저 index.html을 불러와줘.',true);return;}
   const zip=new JSZip();
   zip.file('vercel.json',ED_VERCEL_JSON);   // ★ 라우팅 설정 동봉 — 딥링크 404 방지 (루트에 위치)
-  zip.file('DB/index.html',t);
-  for(const [p,info] of ED.pendingImages)zip.file('DB/'+p,info.blob);
+  zip.file('data/dex.json',JSON.stringify(DATA,null,2));   // 배포 기준 데이터(edExportJson 과 같은 내용). 화면 HTML 은 빌드가 찍으니 안 넣는다
+  for(const [p,info] of ED.pendingImages)zip.file('public/DB/'+p,info.blob);
   edDownload(await zip.generateAsync({type:'blob'}),'dex-deploy.zip');
   ED.dirty=false;
-  edToastMsg(`배포 ZIP 저장 완료 (vercel.json + index.html + 이미지 ${ED.pendingImages.size}장) — 압축 풀어서 저장소 루트에 통째로 덮어써줘`);
+  edToastMsg(`배포 ZIP 저장 완료 (vercel.json + data/dex.json + 이미지 ${ED.pendingImages.size}장 → public/DB/) — 압축 풀어서 저장소 루트에 통째로 덮어써줘`);
 }
 
 /* ---- 경로 점검 ---- */
@@ -7171,7 +7170,7 @@ function edOpenSitePanel(){
     <button type="button" class="ed-btn" id="edExpHtml" title="index.html만 다운로드">HTML</button>
     <button type="button" class="ed-btn" id="edExpJson" title="지금 편집 중인 데이터를 dex.json으로 다운로드 — 저장소의 data/dex.json을 이 파일로 바꾸면 배포에 반영돼">JSON<span class="lbl ed-cap" id="edExpJsonHint">↑ 배포는 이거 · data/dex.json 교체</span></button>
     <button type="button" class="ed-btn" id="edExpImgs" title="신규 이미지만 ZIP">IMG ZIP</button>
-    <button type="button" class="ed-btn primary" id="edExpAll" title="vercel.json(라우팅) + index.html + 신규 이미지 전체 배포 ZIP — 저장소 루트에 덮어쓰기">📦<span class="lbl"> 배포 ZIP</span></button>
+    <button type="button" class="ed-btn primary" id="edExpAll" title="vercel.json(라우팅) + data/dex.json + 신규 이미지(public/DB/) 전체 배포 ZIP — 저장소 루트에 덮어쓰기">📦<span class="lbl"> 배포 ZIP</span></button>
   `;
   const rec=navIn.querySelector('.nav-rec');
   navIn.insertBefore(holder,rec);
@@ -7196,7 +7195,7 @@ document.body.insertAdjacentHTML('beforeend',`
       </div>
       <div class="gate-sub">타이틀·그룹명·시리즈·작품·영웅·괴수·무장·장비·조직·팝업 이미지까지 전부 클릭해서 편집.<br>
       ⚙ 화면 설정에서 카드/팝업 이미지 크기를 통일하거나 항목별로 따로 정할 수 있어.<br>
-      끝나면 <b>📦 배포 ZIP</b>으로 받아서 저장소에 덮어쓰고 push.</div>
+      끝나면 <b>📦 배포 ZIP</b>(data/dex.json + 새 이미지 public/DB/)으로 받아서 저장소 루트에 풀어 덮어쓰고 push.</div>
     </div>
   </div>
 `);
