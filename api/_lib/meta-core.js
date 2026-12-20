@@ -154,14 +154,14 @@ function inject(html, m) {
   if (hi === -1) {
     /* </head>가 없는 문서 — title만 갈아끼우고 끝낸다 */
     return /<title>[\s\S]*?<\/title>/i.test(html)
-      ? html.replace(/<title>[\s\S]*?<\/title>/i, tag + '\n' + metaTags(m))
+      ? html.replace(/<title>[\s\S]*?<\/title>/i, () => tag + '\n' + metaTags(m))   /* 함수로 넘김: 제목 안의 $& 같은 패턴이 바뀌지 않게 */
       : html;
   }
   let head = html.slice(0, hi);
   const rest = html.slice(hi);
   head = stripMeta(head);
   head = /<title>[\s\S]*?<\/title>/i.test(head)
-    ? head.replace(/<title>[\s\S]*?<\/title>/i, tag)
+    ? head.replace(/<title>[\s\S]*?<\/title>/i, () => tag)
     : head.replace(/<head([^>]*)>/i, (s) => s + '\n' + tag);
   return head + metaTags(m) + '\n' + rest;
 }

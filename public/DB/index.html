@@ -1014,7 +1014,8 @@ function applyHashModal(key,eIdx,wi){
 }
 /* 작품 화면은 새로 만든 페이지(/DB/<시리즈>/<slug>)가 맡는다 → 주소를 통째로 옮기고 true.
    그 주소에 새 페이지가 없으면 서버가 이 도감을 다시 내준다 → 그 주소에서 열린 문서이고 보낸 지 1초 안에 열렸으면 false(옛 작품 화면). */
-const BOOT_PATH=location.pathname.replace(/\/$/,'');   // 이 문서가 열린 주소: 시리즈 주소에서 열린 문서는 서버가 되돌려 보낸 게 아니다(뒤로 가기로 금방 돌아온 경우)
+function curPath(){try{return decodeURIComponent(location.pathname);}catch(e){return location.pathname;}}   // 주소창 경로는 퍼센트 인코딩돼 있다 → 풀어서 데이터의 키·slug 와 견준다
+const BOOT_PATH=curPath().replace(/\/$/,'');   // 이 문서가 열린 주소: 시리즈 주소에서 열린 문서는 서버가 되돌려 보낸 게 아니다(뒤로 가기로 금방 돌아온 경우)
 function hopToWork(key,slug){
   const url=dbBase()+key+'/'+slug,now=Date.now();
   try{
@@ -1025,11 +1026,11 @@ function hopToWork(key,slug){
     sessionStorage.setItem('pae_hop',now+'|'+url);
   }catch(e){return false;}   // 저장소를 못 쓰면 되풀이를 못 막으니 넘기지 않는다
   // 이미 그 주소면 다시 받기: assign 은 #이름이 붙은 같은 주소를 새로 받지 않는다
-  if(location.pathname.replace(/\/$/,'')===url)location.reload();else location.assign(url+location.hash);
+  if(curPath().replace(/\/$/,'')===url)location.reload();else location.assign(url+location.hash);
   return true;
 }
 function routeTo(){
-  const rest=location.pathname.replace(/^.*\/DB\/?/,'').replace(/\/$/,'');
+  const rest=curPath().replace(/^.*\/DB\/?/,'').replace(/\/$/,'');
   const parts=rest.split('/').filter(Boolean);
   const skey=parts[0],wslug=parts[1];
   if(skey&&getSeries(skey)){
