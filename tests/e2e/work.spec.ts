@@ -1,8 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Task 6 전까지는 빌드된 틀(work.html)에 ?dev=<slug> 로 데이터를 넣어 본다(R11)
+// 빌드가 작품마다 찍어 둔 실제 주소로 연다(R11)
+const URLS: Record<string, string> = { gorenger: '/DB/sentai/gorenger/', tiga: '/DB/ultra/tiga/' };
 const go = async (page: Page, slug: string) => {
-  await page.goto(`/work.html?dev=${slug}`);
+  await page.goto(URLS[slug]);
   await expect(page.locator('.slot').first()).toBeVisible();
 };
 const mainTab = (page: Page, name: string) => page.locator('.band:not(.sub) .tab', { hasText: name });
@@ -76,6 +77,7 @@ test.describe('고레인저 · 데스크톱', () => {
   test('빌런 팝업: 이름, 줄 = 소개·분류(등장 없음), Esc 로 닫힘', async ({ page }) => {
     await mainTab(page, 'VILLAIN').click();
     const img = slot(page, '황금가면').locator('img.fig');
+    expect(await img.getAttribute('src')).toBe(`/DB/img/gorenger/relief/kaiju/${encodeURIComponent('黄金仮面')}.webp`);   // Review Focus 3: 퍼센트 인코딩된 주소로 부르고
     await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);   // 일본어 파일 이름이 실제로 불러와짐
     await slot(page, '황금가면').click();
     await opened(page);
@@ -264,16 +266,28 @@ test.describe('serve-dist 주소 규칙 (R3) · 번들 (R11)', () => {
     const db = await (await request.get('/DB/')).text();
     expect(db).toContain('const DATA = ');
     expect(await (await request.get('/DB/sentai')).text()).toBe(db);
-    expect((await request.get('/work')).ok()).toBe(true);                                // cleanUrls
+    expect((await request.get('/dex-editor')).ok()).toBe(true);                          // cleanUrls
     expect((await request.get('/nope')).status()).toBe(404);
     expect((await request.get('/../package.json')).status()).toBe(404);
   });
 
-  test('dex 데이터는 ?dev 전용 조각에만 있다', async ({ request }) => {
-    const html = await (await request.get('/work.html')).text();
+  test('작품 주소는 찍어 둔 페이지(끝 / 있든 없든), 틀은 공개되지 않는다', async ({ request }) => {
+    const html = await (await request.get('/DB/sentai/gorenger/')).text();
+    expect(html).toContain('<title>비밀전대 고레인저 — 特撮DEX</title>');
+    expect(html.includes('const DATA = ')).toBe(false);                                  // 기존 도감 화면이 아님
+    expect(await (await request.get('/DB/sentai/gorenger')).text()).toBe(html);
+    expect((await request.get('/work.html')).status()).toBe(404);
+    expect((await request.get('/work')).status()).toBe(404);
+  });
+
+  test('R15: 배포 번들에 데이터 원본이 없고 ?dev 는 무시된다', async ({ page, request }) => {
+    const html = await (await request.get('/DB/sentai/gorenger/')).text();
     const src = html.match(/<script type="module"[^>]* src="([^"]+)"/)![1];
     const js = await (await request.get(src)).text();
     expect(js).not.toContain('黄金仮面');
     expect(js).not.toContain('아카레인저');
+    await page.goto('/DB/sentai/gorenger/?dev=tiga');
+    await expect(page.locator('.info h4')).toHaveText('비밀전대 고레인저');
+    await expect(page).toHaveTitle('비밀전대 고레인저 — 特撮DEX');
   });
 });

@@ -1,4 +1,4 @@
-// ?dev=<slug> 전용: data/dex.json 을 통째로 싣기 때문에 main.ts 가 dynamic import 로만 부른다
+// ?dev=<slug> 전용(vite dev 에서만): data/dex.json 을 통째로 싣기 때문에 main.ts 가 개발 때만 dynamic import 로 부른다
 import dex from '../../data/dex.json';
 import corps from '../../data/corps.json';
 import { listWorks } from '../../scripts/lib/works.mjs';
