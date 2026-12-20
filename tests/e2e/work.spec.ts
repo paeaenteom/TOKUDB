@@ -1,0 +1,208 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// Task 6 전까지는 빌드된 틀(work.html)에 ?dev=<slug> 로 데이터를 넣어 본다(R11)
+const go = async (page: Page, slug: string) => {
+  await page.goto(`/work.html?dev=${slug}`);
+  await expect(page.locator('.slot').first()).toBeVisible();
+};
+const mainTab = (page: Page, name: string) => page.locator('.band:not(.sub) .tab', { hasText: name });
+const subTab = (page: Page, name: string) => page.locator('.band.sub .tab', { hasText: name });
+const slot = (page: Page, name: string) => page.locator(`.slot[aria-label="${name} 상세 보기"]`);
+const gauge = async (page: Page) => (await page.locator('.core span').innerText()).replace(/\s+/g, ' ').trim();
+const opened = (page: Page) => expect(page.locator('.dp .x')).toBeFocused();          // 여는 동작이 끝나면 닫기 단추에 초점이 간다
+const closed = (page: Page) => expect(page.locator('.dp.show')).toHaveCount(0);
+
+test.describe('고레인저 · 데스크톱', () => {
+  test.beforeEach(({ page }) => go(page, 'gorenger'));
+
+  test('HERO 탭: 슬롯 6개, 게이지', async ({ page }) => {
+    await expect(page.locator('.slot')).toHaveCount(6);
+    expect(await gauge(page)).toBe('MEMBERS 6 IMG 100%');
+    await expect(mainTab(page, 'HERO')).toHaveClass(/on/);
+    await expect(page.locator('.info h4')).toHaveText('비밀전대 고레인저');
+    await expect(page.locator('.chip')).toHaveText(['전 84화', '주연 6', '괴인 87']);
+  });
+
+  test('VILLAIN 탭: 군단 띠 6칸, 첫 묶음 16장, 강철군단 22장', async ({ page }) => {
+    await mainTab(page, 'VILLAIN').click();
+    await expect(page.locator('.band.sub .tab')).toHaveCount(6);
+    await expect(page.locator('.slot')).toHaveCount(16);
+    expect(await gauge(page)).toBe('INDEP. 16 IMG 88%');
+    await subTab(page, '강철군단').click();
+    await expect(page.locator('.slot')).toHaveCount(22);
+    expect(await gauge(page)).toBe('STEEL 22 IMG 95%');
+    await expect(page.locator('.lead')).toHaveText('통솔 · 철인가면 테무진 장군 (鉄人仮面テムジン将軍)');
+    // HERO 로 갔다 와도 고른 군단이 남는다(v24 sec)
+    await mainTab(page, 'HERO').click();
+    expect(await gauge(page)).toBe('MEMBERS 6 IMG 100%');
+    await mainTab(page, 'VILLAIN').click();
+    await expect(page.locator('.slot')).toHaveCount(22);
+  });
+
+  test('←/→ 키로 탭 이동', async ({ page }) => {
+    await mainTab(page, 'HERO').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(mainTab(page, 'VILLAIN')).toHaveClass(/on/);
+    await subTab(page, '독립 괴인').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(subTab(page, '일륜가면기')).toHaveClass(/on/);
+    await expect(page.locator('.slot')).toHaveCount(5);
+    await page.keyboard.press('ArrowLeft');
+    await expect(subTab(page, '독립 괴인')).toHaveClass(/on/);
+  });
+
+  test('빌런 팝업: 이름, 줄 = 소개·분류(등장 없음), Esc 로 닫힘', async ({ page }) => {
+    await mainTab(page, 'VILLAIN').click();
+    const img = slot(page, '황금가면').locator('img.fig');
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);   // 일본어 파일 이름이 실제로 불러와짐
+    await slot(page, '황금가면').click();
+    await opened(page);
+    await expect(page.locator('.dp h3')).toHaveText('황금가면');
+    await expect(page.locator('.dp .jp')).toHaveText('黄金仮面');
+    await expect(page.locator('.dp dt')).toHaveText(['소개', '분류']);
+    await expect(page.locator('.dp .mc span')).toHaveText(['독립 괴인', '흑십자군']);
+    await page.keyboard.press('Escape');
+    await closed(page);
+    await expect(page.locator('.slot.act')).toHaveCount(0);
+    await expect(slot(page, '황금가면')).toBeFocused();
+  });
+
+  test('히어로 팝업: 줄 = 이름·소개·메카, Enter 로 열림', async ({ page }) => {
+    await slot(page, '아카레인저').focus();
+    await page.keyboard.press('Enter');
+    await opened(page);
+    await expect(page.locator('.dp h3')).toHaveText('아카레인저');
+    await expect(page.locator('.dp dt')).toHaveText(['이름', '소개', '메카']);
+    await expect(page.locator('.dp .who')).toHaveText('카이조 츠요시 (海城剛)');
+    await expect(page.locator('.dp .big .nm b')).toHaveText('アカレンジャー');
+    await expect.poll(() => page.locator('.dp img.lg').evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    await page.locator('.dp .x').click();
+    await closed(page);
+  });
+
+  test('Review Focus 5: 여는 중·열린 뒤 탭 전환과 연타는 무시', async ({ page }) => {
+    await slot(page, '아오레인저').evaluate((el: HTMLElement) => { el.click(); el.click(); el.click(); });
+    await page.waitForTimeout(50);
+    // .dim 이 띠를 덮고 있어 실제 클릭은 탭에 닿지 않는다 → 탭의 click 을 직접 불러 sec() 의 막기를 확인
+    await mainTab(page, 'VILLAIN').evaluate((el: HTMLElement) => el.click());
+    await page.locator('.dim').evaluate((el: HTMLElement) => el.click());                // 여는 중 닫기도 무시
+    await expect(mainTab(page, 'HERO')).toHaveClass(/on/);
+    await expect(page.locator('.dp.show')).toHaveCount(1);
+    await expect(page.locator('.slot.act')).toHaveCount(1);
+    await opened(page);
+    await expect(page.locator('.dp h3')).toHaveText('아오레인저');
+    await mainTab(page, 'VILLAIN').evaluate((el: HTMLElement) => el.click());            // 열린 상태에서도 안 바뀜
+    await slot(page, '아카레인저').evaluate((el: HTMLElement) => el.click());            // 다른 카드도 안 열림
+    await expect(mainTab(page, 'HERO')).toHaveClass(/on/);
+    await expect(page.locator('.slot')).toHaveCount(6);
+    await expect(page.locator('.dp h3')).toHaveText('아오레인저');
+    await page.keyboard.press('Escape');
+    await closed(page);
+    await mainTab(page, 'VILLAIN').click();                                              // 닫힌 뒤엔 다시 바뀜
+    await expect(mainTab(page, 'VILLAIN')).toHaveClass(/on/);
+  });
+
+  test('Review Focus 2: 그림 없는 괴인은 새긴 "?"', async ({ page }) => {
+    await mainTab(page, 'VILLAIN').click();
+    await subTab(page, '강철군단').click();
+    await expect(slot(page, '사이보그Q').locator('.qm')).toBeVisible();
+    await expect(slot(page, '사이보그Q').locator('img.fig')).toHaveCount(0);
+    await expect(page.locator('img.fig[src=""], img.fig:not([src])')).toHaveCount(0);
+  });
+
+  test('⚙ 키비주얼 스위치', async ({ page }) => {
+    await expect(page.locator('.kv')).toHaveCSS('opacity', '0');
+    await page.locator('#kvsw').check();
+    await expect(page.locator('.kv')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.kv')).toHaveCSS('background-image', /gorenger_main\.webp/);
+  });
+});
+
+test.describe('모바일 390×844', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('한 줄 3장, 팝업은 세로(데이터 창이 카드 아래)', async ({ page }) => {
+    await go(page, 'gorenger');
+    const tops = await page.locator('.slot').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops.slice(0, 3)).size).toBe(1);
+    expect(tops[3]).toBeGreaterThan(tops[0]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);   // 가로로 안 넘침
+    await slot(page, '아카레인저').click();
+    await opened(page);
+    await expect(page.locator('.dp')).toHaveClass(/vert/);
+    const big = (await page.locator('.dp .big').boundingBox())!, data = (await page.locator('.dp .data').boundingBox())!;
+    expect(data.y).toBeGreaterThanOrEqual(big.y + big.height - 16);
+    expect(data.x).toBeGreaterThanOrEqual(0);
+    expect(data.x + data.width).toBeLessThanOrEqual(390);
+  });
+});
+
+test.describe('움직임 줄이기', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+  test('팝업 열림이 400ms 안에 끝남', async ({ page }) => {
+    await go(page, 'gorenger');
+    await slot(page, '아카레인저').click();
+    await expect(page.locator('.dp .x')).toBeFocused({ timeout: 400 });
+    await expect(page.locator('.dp .data')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.dp.show')).toHaveCount(0, { timeout: 400 });
+  });
+});
+
+test.describe('티가 (군단 설정·색·그림 없음)', () => {
+  test.beforeEach(({ page }) => go(page, 'tiga'));
+
+  test('하위 띠 없음, 빌런 90장, 게이지 VILLAINS', async ({ page }) => {
+    await expect(page.locator('.slot')).toHaveCount(5);
+    await expect(page.locator('.slot .qm')).toHaveCount(5);
+    await expect(page.locator('#kvsw')).toHaveCount(0);                                  // 키비주얼이 없으면 스위치도 없음
+    await mainTab(page, 'VILLAIN').click();
+    await expect(page.locator('.band.sub')).toHaveCount(0);
+    await expect(page.locator('.lead')).toHaveCount(0);
+    await expect(page.locator('.slot')).toHaveCount(90);
+    expect(await gauge(page)).toMatch(/^VILLAINS 90 IMG \d+%$/);
+  });
+
+  test('색 없는 히어로 = 기본 회색, 로고 없는 뒷면 = 돌만', async ({ page }) => {
+    await page.locator('.slot').first().click();
+    await opened(page);
+    expect(await page.locator('.dp').evaluate((el) => getComputedStyle(el).getPropertyValue('--h').trim())).toBe('#8a96a3');
+    await expect(page.locator('.dp img.lg')).toHaveCount(0);
+    await expect(page.locator('.dp .big .qm')).toBeVisible();
+  });
+
+  test('긴 페이지 맨 아래 카드를 눌러도 팝업이 화면 안에 뜬다', async ({ page }) => {
+    await mainTab(page, 'VILLAIN').click();
+    const last = page.locator('.slot').last();
+    await last.scrollIntoViewIfNeeded();
+    await last.click();
+    await opened(page);
+    const b = (await page.locator('.dp .big').boundingBox())!, vh = page.viewportSize()!.height;
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.y + b.height).toBeLessThanOrEqual(vh);
+  });
+});
+
+test.describe('serve-dist 주소 규칙 (R3) · 번들 (R11)', () => {
+  test('실제 파일 먼저, 그다음 리라이트. 대소문자 구분', async ({ request }) => {
+    const stone = await request.get('/img/stone.webp');
+    expect(stone.headers()['content-type']).toBe('image/webp');
+    const search = await (await request.get('/DB/search/')).text();
+    for (const p of ['/IMG', '/IMG/stone.webp', '/IMG/a/b']) expect(await (await request.get(p)).text(), p).toBe(search);
+    const db = await (await request.get('/DB/')).text();
+    expect(db).toContain('const DATA = ');
+    expect(await (await request.get('/DB/sentai')).text()).toBe(db);
+    expect((await request.get('/work')).ok()).toBe(true);                                // cleanUrls
+    expect((await request.get('/nope')).status()).toBe(404);
+    expect((await request.get('/../package.json')).status()).toBe(404);
+  });
+
+  test('dex 데이터는 ?dev 전용 조각에만 있다', async ({ request }) => {
+    const html = await (await request.get('/work.html')).text();
+    const src = html.match(/<script type="module"[^>]* src="([^"]+)"/)![1];
+    const js = await (await request.get(src)).text();
+    expect(js).not.toContain('黄金仮面');
+    expect(js).not.toContain('아카레인저');
+  });
+});

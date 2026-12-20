@@ -1,0 +1,191 @@
+/* 작품 페이지 — v24 목업(card-slate-v24)의 값을 그대로 옮김. 다른 점:
+   · 다크 고정(밝은 테마 값·#dksw 없음)  · 미리보기 틀 대신 화면 전체(.bx 모서리 0, 최소 높이 100vh)
+   · 돌 질감 = SVG 필터(#rough·#grain) 대신 /img/stone.webp (tools/relief/stone.py 로 구운 반투명 타일) */
+html,body{margin:0;background:#0b0f14}
+@property --c{syntax:"<color>";inherits:true;initial-value:#6b7785}
+.bx{
+ --bg:#0b0f14;--ink:#e6ebf1;--line:#1d2731;--bar:#0b0f14d9;--track:#1d2731;--coreIn:#0f151c;--chipBg:#0f151c99;
+ --slot:#06090c;--slotSh:#000;--cardT:#0f151c;--swOff:#2a3441;--base:#8a96a3;--tint:.10;--dimc:#05080cbf;
+ --c:var(--base);
+ transition:--c .6s ease,background .4s,color .4s;
+ overflow:hidden;font-family:'Noto Sans KR',system-ui,sans-serif;position:relative;min-height:100vh;color:var(--ink);background:var(--bg)}
+.bx *{box-sizing:border-box}
+.mono{font-family:'Share Tech Mono',ui-monospace,Consolas,monospace;letter-spacing:.08em}
+
+.gridsvg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .4s}
+.gridsvg line{vector-effect:non-scaling-stroke;stroke-width:1;transition:stroke .4s}
+.gridsvg .w{stroke:var(--line)}
+.gridsvg .s0{stop-color:var(--line)}
+.gridsvg .s1{stop-color:color-mix(in srgb,var(--c) 22%,var(--line))}
+.gridsvg .s2{stop-color:color-mix(in srgb,var(--c) 40%,var(--line))}
+.gridsvg .t0{stop-color:var(--c);stop-opacity:0}
+.gridsvg .t1{stop-color:var(--c);stop-opacity:var(--tint)}
+.gridsvg .h0{stop-color:var(--bg);stop-opacity:0}
+.gridsvg .h1{stop-color:var(--bg);stop-opacity:.75}
+
+.bx .kv{position:absolute;inset:0;opacity:0;transition:opacity .5s;background:center 30%/cover no-repeat} /* 그림은 Backdrop 이 inline 으로 넣음 */
+.bx .kv::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000e 0%,#000a 45%,#0003 100%),linear-gradient(0deg,color-mix(in srgb,var(--c) 35%,transparent),transparent 40%)}
+.bx:has(#kvsw:checked){--ink:#fff;--bar:#0007;--line:#ffffff22;--track:#ffffff22;--coreIn:#000a;--chipBg:#0006;--slot:#0009;--slotSh:#000;--cardT:#0b0b0d;--base:#9aa6b2;--dimc:#000000b3}
+.bx:has(#kvsw:checked) .kv{opacity:1}
+.bx:has(#kvsw:checked) .gridsvg{opacity:0}
+
+.top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--bar);transition:background .4s,border-color .4s}
+.nav{display:flex;gap:18px;font-size:12px;opacity:.7}
+.sws{display:flex;gap:16px}
+.sw{display:flex;align-items:center;gap:8px;font-size:11px;cursor:pointer;user-select:none}
+.sw input{appearance:none;width:38px;height:20px;border-radius:20px;background:var(--swOff);position:relative;cursor:pointer;transition:background .3s}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .3s;box-shadow:0 1px 3px #0004}
+.sw input:checked{background:var(--c)}.sw input:checked::after{left:20px}
+
+.body{position:relative;z-index:3;display:flex;gap:24px;padding:28px 22px;align-items:center}
+.core{width:150px;height:150px;border-radius:50%;flex:none;position:relative;display:grid;place-items:center;background:conic-gradient(from 210deg,var(--c) 0 var(--p),var(--track) var(--p) 100%)}
+.core::before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--coreIn);box-shadow:inset 0 0 0 1px var(--track);transition:background .4s}
+.core span{position:relative;text-align:center;font-size:11px;opacity:.85}.core span b{display:block;font-size:34px;font-weight:800}
+.core span em{font-style:normal}
+.stat{font-size:11px;color:var(--c)}
+.info{flex:1}.info h4{margin:4px 0 6px;font-size:26px}.info p{margin:0;font-size:14px;line-height:1.6;opacity:.75;max-width:420px}
+.chips{display:flex;gap:6px;margin-top:12px}.chip{font-size:11px;padding:4px 9px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);border-radius:20px;color:var(--c);background:var(--chipBg)}
+
+/* ── 슬롯 ── */
+@property --mx{syntax:"<number>";inherits:true;initial-value:.36}
+@property --my{syntax:"<number>";inherits:true;initial-value:.35}
+@property --pull{syntax:"<number>";inherits:true;initial-value:0}
+@property --gl{syntax:"<number>";inherits:true;initial-value:-.5}
+@property --edge{syntax:"<number>";inherits:true;initial-value:0}
+@property --b{syntax:"<number>";inherits:false;initial-value:.2}
+.slots{--cw:120;position:relative;z-index:3;display:flex;flex-wrap:wrap;gap:12px;padding:0 22px 26px}
+.slot{--h:var(--base);width:calc(var(--cw)*1px + 20px);flex:none;padding:24px 10px 10px;border-radius:10px;position:relative;cursor:pointer;background:var(--slot);box-shadow:inset 0 6px 12px var(--slotSh);transition:background .4s,box-shadow .4s,--mx .3s ease-out,--my .3s ease-out;backdrop-filter:blur(8px)} /* --h: 색 없는 캐릭터는 기본 회색 */
+.slot::before{content:"";position:absolute;left:50%;top:3px;width:30px;height:3px;border-radius:2px;transform:translateX(-50%);background:var(--h);box-shadow:0 0 8px var(--h);transition:opacity .4s,box-shadow .4s}
+.slot.act::before{opacity:.35;box-shadow:none} /* 카드가 나가 있는 동안 슬롯 표시등이 꺼짐 */
+.slot:focus-visible{outline:2px solid var(--h);outline-offset:3px}
+.ins{z-index:1;transform:translateY(-4px);transition:transform .28s cubic-bezier(.3,.7,.3,1);will-change:transform} /* will-change: 슬리브 반사광이 다시 그려질 때 카드까지 다시 그리지 않게 층 분리 */
+.slot:hover:not(.act) .ins{transform:translateY(-10px)} /* 올리면 슬리브 입구 쪽으로 살짝 올라옴 = 뽑을 수 있다는 신호 */
+.slot:hover:not(.act) .ins .front{box-shadow:0 1.6px 3.4px #00000038,0 10px 23px #0003,0 0 38px color-mix(in srgb,var(--h) 55%,transparent)}
+.slot.act{cursor:default}.slot.act .ins{transition:none}
+
+/* ── 석판 카드: 230×321.3px 기준으로 그리고 통째로 scale(--k) → 슬롯의 작은 카드와 가운데 큰 카드가 똑같이 보임 ── */
+.kd{font-size:calc(var(--cw)*.1px);aspect-ratio:136/190;position:relative;--k:calc(var(--cw)/230)}
+.c3{--rx:0deg;--ry:0deg;--gx:50%;--gy:30%;--t:9px;position:absolute;left:50%;top:50%;width:230px;height:321.3px;margin:-160.65px 0 0 -115px;
+ transform:rotateX(var(--rx)) rotateY(var(--ry)) scale3d(var(--k),var(--k),var(--k))}
+.c3{pointer-events:none} /* 포인터는 안 도는 틀(.slot / .big)이 받음: 도는 면에 맞추면 기준이 흔들리고, 그림을 끌면 브라우저의 이미지 끌기가 끼어듦 */
+.c3 *{position:absolute}
+/* 돌 질감: v24 의 #rough(overlay .5)+#grain(.16) 두 층을 한 장으로 구운 타일을 바탕 그라디언트 위에 깐다 */
+.c3 .face{inset:0;border-radius:12px;overflow:hidden;background:url(/img/stone.webp) 0 0/512px,radial-gradient(120% 80% at 30% 15%,#2a2c30,#141518 60%,#0c0d0f);box-shadow:0 1.6px 3.4px #00000038,0 10px 23px #0003;transition:box-shadow .25s}
+/* 그림 위까지 덮는 반점 층(.paint): 화면 픽셀 크기 그대로 그려져야 까슬까슬함 → 이 층만 카드 배율을 되돌려(×1/k) 1:1로 그림 */
+.c3 .paint{z-index:2;background:url(/img/stone.webp) 0 0/512px;opacity:.35}
+.c3 .paint{inset:auto;left:0;top:0;width:calc(100%*var(--k));height:calc(100%*var(--k));transform:scale(calc(1/var(--k)));transform-origin:0 0}
+.c3 .bevel{inset:0;z-index:4;border-radius:12px;box-shadow:inset 2px 2px 0 #ffffff1f,inset -2px -2px 0 #00000099,inset 9px 9px 0 -2px #ffffff08}
+.c3 .groove{inset:10px;z-index:4;border-radius:6px;box-shadow:inset 1px 1px 0 #000c,1px 1px 0 #ffffff1a}  /* 새긴 테두리 홈 */
+.c3 .fig{z-index:1;left:50%;bottom:19%;height:74%;transform:translateX(-50%)}
+.c3 .nm{left:18px;bottom:16px;z-index:3;color:#7d828b;line-height:1.15;white-space:nowrap;font-family:'Shippori Mincho B1','Zen Old Mincho',serif;text-shadow:-1px -1px 0 #000,1px 1px 0 #ffffff2e}
+.c3 .nm b,.c3 .nm small{position:static;display:block}
+.c3 .nm b{font-size:22px;font-weight:800;letter-spacing:.04em;filter:url(#chisel)}        /* 큰 글씨 = 세게 깎임 */
+.c3 .nm small{font-size:13px;letter-spacing:.3em;filter:url(#chisel2)}                    /* 작은 글씨 = 약하게(읽히게) */
+.c3 .vt{right:16px;top:18px;z-index:3;writing-mode:vertical-rl;white-space:nowrap;font:800 14px 'Shippori Mincho B1','Zen Old Mincho',serif;letter-spacing:.15em;color:#6c7079;text-shadow:-1px -1px 0 #000,1px 1px 0 #ffffff26;filter:url(#chisel)}
+/* 빛: glare=돌 표면 윤기, spec=스치는 띠, rim=모서리 턱에 걸리는 빛(전부 --gx/--gy = 카드 각도를 따라감), sheen=슬리브에서 나와 이동할 때 한 번 스치는 빛 */
+.c3 .glare{inset:0;z-index:5;opacity:0;transition:opacity .5s;mix-blend-mode:soft-light;background:radial-gradient(85% 70% at var(--gx) var(--gy),#ffffff59,#ffffff1a 45%,transparent 80%)}
+.c3 .spec{display:none;inset:0;z-index:5;opacity:0;transition:opacity .3s;mix-blend-mode:overlay;background:linear-gradient(115deg,transparent 38%,#fff9 48%,transparent 58%);background-size:230% 100%;background-position:var(--gx) 0}
+.c3 .rim{inset:0;z-index:5;opacity:0;transition:opacity .3s;border-radius:12px;border:2.5px solid #0000;
+ background:radial-gradient(70% 60% at var(--gx) var(--gy),#ffffff47,#ffffff14 40%,transparent 75%) border-box;
+ -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0)}
+.big .c3 .glare{opacity:.9}.big .c3 .rim{opacity:.8}
+.c3 .sheen{inset:0;z-index:6;mix-blend-mode:soft-light;
+ background:linear-gradient(112deg,#fff0 calc(var(--gl)*100% - 50%),#ffffff26 calc(var(--gl)*100% - 18%),#ffffff66 calc(var(--gl)*100%),#ffffff26 calc(var(--gl)*100% + 14%),#fff0 calc(var(--gl)*100% + 44%))}
+/* 뒷면: 같은 석판 + 가운데 작품 로고(바랜 칠). 슬롯 카드는 뒷면을 그리지 않는다(StoneCard) */
+.c3 .back{background:url(/img/stone.webp) 0 0/512px,radial-gradient(120% 80% at 70% 15%,#2a2c30,#141518 60%,#0c0d0f)}
+.c3 .lg{position:absolute;left:50%;top:50%;z-index:3;width:82%;transform:translate(-50%,-50%);opacity:.92;pointer-events:none}  /* 작품 로고를 석판에 칠한 것처럼(바랜 칠) */
+.c3 .back .glare,.c3 .back .spec,.c3 .back .rim{transform:scaleX(-1)} /* 뒷면은 좌우가 뒤집혀 있으니 빛 위치도 뒤집어 맞춤 */
+.ins .c3 .nm small{opacity:0}
+.qm{font-style:normal;position:absolute;left:0;right:0;top:22%;text-align:center;font:700 4.6em 'Shippori Mincho B1',serif;z-index:2;color:#ffffff26;text-shadow:-1px -1px 0 #000d,1px 1px 0 #ffffff30} /* 그림 없는 캐릭터: 새긴 물음표 */
+
+/* ── 슬리브(프리미엄 클리어): 카드 "밖"을 감싸는 투명 비닐. ::before=필름 몸체(입구·용접선·바닥), ::after=반사광. --pull=카드가 입구를 지날 때 필름이 들뜨는 정도 ── */
+.bx{--rimHi:#ffffffb8;--rimLo:#ffffff26;--film:#c4dcff08;--dk:#0000;--frost:#ffffff2e;--glow:#ffffff21;--spec:.3}
+.slv{position:absolute;left:10px;right:10px;top:20px;bottom:14px;z-index:4;pointer-events:none}
+.slv::before,.slv::after{content:"";position:absolute;inset:-12px -5px -5px;border-radius:2px 2px 4px 4px;pointer-events:none}
+.slv::before{z-index:2;
+ background:
+  linear-gradient(90deg,transparent 2%,var(--frost) 9%,var(--frost) 91%,transparent 98%) 0 4px/100% 1px no-repeat,          /* 입구: 앞 필름 끝선 */
+  linear-gradient(180deg,color-mix(in srgb,#fff calc(var(--pull)*32%),transparent),transparent) 0 0/100% 30px no-repeat,   /* 카드가 지나갈 때 입구가 들뜨며 밝아짐 */
+  radial-gradient(42% 50% at calc(var(--mx)*40% + 30%) 50%,color-mix(in srgb,#fff calc(var(--edge)*(1 - var(--edge))*4*34%),transparent),transparent) 0 calc(100% - var(--edge)*100%)/100% 12px no-repeat, /* 필름이 카드 아랫변에 걸려 들뜬 자리에 맺히는 짧은 빛(양끝이 사라지는 타원, 카드를 따라 올라감) */
+  linear-gradient(90deg,var(--frost),transparent) 0 0/3px 100% no-repeat,                                                  /* 좌우 용접선 */
+  linear-gradient(270deg,var(--frost),transparent) 100% 0/3px 100% no-repeat,
+  linear-gradient(0deg,var(--frost),transparent) 0 100%/100% 3px no-repeat,                                                /* 바닥 접힘 */
+  linear-gradient(var(--film),var(--film));
+ box-shadow:inset 1px 1px 0 var(--rimHi),inset -1px -1px 0 var(--rimLo),inset 0 0 5px var(--glow),0 0 0 .5px var(--rimLo),0 2px 3px -1px #0000002b,0 10px 14px -9px #00000047}
+.slv::after{z-index:3;opacity:var(--spec);
+ --o:calc(var(--mx)*100% - 843px) calc(-242px + var(--my)*60px - var(--pull)*46px); /* 멀리 있는 원의 중심 → 살짝 휜 반사 띠. 카드가 빠질 때 필름이 휘며 띠가 밀림 */
+ background:
+  radial-gradient(calc(46px + var(--pull)*44px) calc(4px + var(--pull)*5px) at calc(var(--mx)*100%) 0,#fff,transparent),  /* 입구 끝에 맺히는 빛 */
+  radial-gradient(4px 50px at 0 calc(var(--my)*100%),#ffffffe6,transparent),                                              /* 옆 가장자리에 맺히는 빛 */
+  radial-gradient(circle at var(--o),transparent 884px,#ffffff57 887px,#ffffff42 911px,transparent 915px,transparent 923px,#ffffff4d 925px,#ffffff3d 928px,transparent 930px), /* 넓은 띠 + 가는 띠 */
+  radial-gradient(circle at var(--o),transparent 864px,var(--dk) 883px,transparent 885px,transparent 930px,var(--dk) 932px,transparent 946px),
+  radial-gradient(circle at var(--o),transparent 975px,#ffffff17 1005px,transparent 1035px),
+  linear-gradient(180deg,#ffffff1a,transparent 30%),
+  linear-gradient(330deg,#0c1a2b14,transparent 28%);
+ -webkit-mask:linear-gradient(180deg,#000 35%,#0000008c);mask:linear-gradient(180deg,#000 35%,#0000008c)}
+
+/* ── 상세: 가운데로 온 카드(.big) + 카드 오른쪽 가장자리에 경첩처럼 달려 펼쳐지는 데이터 페이지(.data) ── */
+.dim{position:absolute;inset:0;z-index:8;background:var(--dimc);backdrop-filter:blur(4px);opacity:0;pointer-events:none}
+.dim.on{pointer-events:auto}
+.dp{position:absolute;z-index:10;display:none}
+.dp.show{display:block}
+.mv{position:absolute;inset:0;transform-origin:0 0}
+/* 가운데 카드 = 3D 석판. .big은 안 도는 틀(원근 + 포인터 기준), 안쪽 .c3가 돈다. 뒷면을 두께만큼 뒤로 띄우고 옆면(.ed)은 둘레를 따라 붙임(StoneCard) */
+.big{position:absolute;inset:0;perspective:1200px;cursor:grab;touch-action:none;user-select:none}
+.big:has(.drag){cursor:grabbing}
+.big .c3{transform-style:preserve-3d;transition:transform .6s cubic-bezier(.25,1.3,.45,1)} /* 놓으면 살짝 넘쳤다 돌아오는 스프링 */
+.big .c3.live{transition:transform .08s linear}.big .c3.drag{transition:none}
+.big .face{backface-visibility:hidden;box-shadow:none}
+.big .back{transform:rotateY(180deg) translateZ(var(--t))} /* 앞면은 z=0 그대로(원근 확대가 없어야 반점·글씨가 안 뭉개짐), 뒷면만 두께만큼 뒤로 */
+.c3 .ed{left:50%;top:50%;height:var(--t);margin-top:calc(var(--t)/-2);transition:--b .5s;
+ background:linear-gradient(180deg,#ffffff30,#fff0 20%,#fff0 78%,#00000073),color-mix(in srgb,#5f646c calc(var(--b)*100%),#0b0c0e)} /* 옆면: 앞뒤 모서리 턱 + 빛 받는 정도(--b) */
+.c3.live .ed{transition:none}
+.c3 .ed::after{content:"";position:absolute;inset:0;background:url(/img/stone.webp) 0 0/512px;opacity:.22}
+.big .shd{position:absolute;pointer-events:none;inset:.9em .5em -.7em;border-radius:1.2em;background:color-mix(in srgb,var(--h) 28%,#000);opacity:.4;filter:blur(1.1em);
+ transform:scaleX(var(--sx,1));transition:transform .5s} /* 바닥 그림자: 속까지 찬 흐린 판(테두리 그림자만 쓰면 카드가 돌 때 속이 비어 보임). 카드가 돌면 같이 좁아짐 */
+.big:has(.live) .shd,.big:has(.drag) .shd{transition:none}
+.data{position:absolute;top:14px;bottom:14px;left:calc(100% - 16px);width:var(--pw,380px);padding:24px 26px 20px 42px;overflow:hidden;transform-origin:0 50%;
+ color:var(--ink);background:var(--cardT);border:1px solid color-mix(in srgb,var(--h) 38%,var(--line));border-left:0;border-radius:0 12px 12px 0;box-shadow:0 18px 44px #00000047}
+.data::before{content:"";position:absolute;left:16px;top:0;bottom:0;width:30px;background:linear-gradient(90deg,#00000038,#0000)} /* 카드가 페이지에 드리우는 그림자 */
+.data::after{content:attr(data-no);position:absolute;right:20px;bottom:12px;font:800 44px/1 'Share Tech Mono',ui-monospace,Consolas,monospace;color:var(--h);opacity:.16;pointer-events:none}
+.data .k{font-size:11px;color:color-mix(in srgb,var(--h) 72%,var(--ink))}
+.data h3{margin:10px 0 3px;font-size:30px;line-height:1.2;letter-spacing:-.01em}
+.data .jp{font-size:13px;opacity:.6;letter-spacing:.06em}
+.data .bar{width:34px;height:2px;margin:16px 0 16px;background:var(--h)}
+.data dl{margin:0;display:grid;gap:14px}
+.data dl>div{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:baseline}
+.data dt{font-size:12px;opacity:.55;letter-spacing:.04em}
+.data dd{margin:0;font-size:14px;line-height:1.7}
+.data .who{font-weight:700}
+.data .mc{display:flex;flex-wrap:wrap;gap:5px}
+.data .mc span{font-size:12px;line-height:1.3;padding:3px 9px;border-radius:20px;border:1px solid color-mix(in srgb,var(--h) 45%,transparent);color:color-mix(in srgb,var(--h) 72%,var(--ink))}
+.data .x{position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);background:var(--cardT);color:var(--ink);font-size:12px;cursor:pointer}
+.data .x:hover{border-color:var(--h)}
+.data .x:focus-visible{outline:2px solid var(--h);outline-offset:2px}
+@media (max-width:620px){
+ .top{padding:10px 14px}.nav{gap:10px;font-size:10px}.swt{display:none}
+ .body{flex-direction:column;align-items:flex-start;gap:14px;padding:20px 16px}.core{width:110px;height:110px}.core span b{font-size:26px}
+ .slots{--cw:calc((var(--bw) - 32 - 24) / 3 - 20);padding:0 16px 20px}
+ .dp.vert .data{left:var(--dl);top:calc(100% - 12px);bottom:auto;height:var(--dh);width:var(--pw);padding:22px 20px 18px;transform-origin:50% 0;
+  border:1px solid color-mix(in srgb,var(--h) 38%,var(--line));border-top:0;border-radius:0 0 12px 12px;overflow:auto}
+ .dp.vert .data::before{left:0;right:0;top:12px;bottom:auto;width:auto;height:24px;background:linear-gradient(180deg,#00000038,#0000)}
+}
+
+/* ── 설계도 띠 탭 ── */
+.band.sub{height:28px;margin:-6px 22px 10px 58px;overflow-x:auto;scrollbar-width:none} /* 하위 띠: 본 띠에서 들여쓴 상세도 */
+.band.sub::before{top:-22px}
+.band.sub .tab{font-size:10.5px;padding:0 13px;gap:7px;flex:none;letter-spacing:.12em}.band.sub .tab i{width:15px;height:15px;font-size:8.5px}
+.lead{position:relative;z-index:3;flex-basis:100%;margin:0 0 4px;font-size:10px;letter-spacing:.12em;opacity:.55}
+.band{position:relative;z-index:3;display:flex;align-items:stretch;height:34px;margin:0 22px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+ background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 13px) 0 100%/100% 5px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 65px) 0 100%/100% 9px no-repeat} /* 아래쪽 자 눈금 */
+.band::before,.band::after{content:"";position:absolute;top:-5px;bottom:-5px;width:1px;background:var(--line)}.band::before{left:0}.band::after{right:0} /* 양 끝 치수선 */
+.bl,.br{display:flex;align-items:center;padding:0 12px;font-size:9.5px;letter-spacing:.14em;opacity:.45;white-space:nowrap}.br{margin-left:auto}
+.tab{all:unset;position:relative;display:flex;align-items:center;gap:9px;padding:0 18px;font:11px 'Share Tech Mono',monospace;letter-spacing:.2em;color:var(--ink);opacity:.45;cursor:pointer;border-left:1px solid var(--line);transition:opacity .3s,background .3s}
+.tab:last-of-type{border-right:1px solid var(--line)}
+.tab i{font-style:normal;display:grid;place-items:center;width:17px;height:17px;border:1px solid currentColor;border-radius:50%;font-size:9px;letter-spacing:0}
+.tab b{font-weight:400;opacity:.65;letter-spacing:.08em}
+.tab:hover{opacity:.8}.tab.on{opacity:1;background:color-mix(in srgb,var(--c) 9%,transparent)}
+.tab.on::after{content:"";position:absolute;left:-1px;right:-1px;bottom:-1px;height:2px;background:var(--c);transition:background .6s}
+.tab.on i{background:var(--c);border-color:var(--c);color:var(--bg)}
+.tab:focus-visible{outline:1px dashed var(--c);outline-offset:-4px}
+@media (max-width:620px){.band.sub{margin:-4px 16px 10px 30px;-webkit-mask-image:linear-gradient(90deg,#000 88%,#0008);mask-image:linear-gradient(90deg,#000 88%,#0008)}.bl{display:none}.br{font-size:8.5px;padding:0 8px}.tab{padding:0 12px;letter-spacing:.14em}.band{margin:0 16px 14px}}
