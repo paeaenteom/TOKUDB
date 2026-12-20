@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadDex, findDataBlock, injectData, listWorks } from '../scripts/lib/dex.mjs';
+import { loadDex, findDataBlock, injectData, replaceData, listWorks } from '../scripts/lib/dex.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (...p) => readFileSync(path.join(root, ...p), 'utf8');
@@ -26,6 +26,16 @@ test('injectData keeps $ sequences and throws without placeholder', () => {
   expect(injectData('const DATA = /*@@DEX@@*/null;', { a: "$& $' $1 $$" }))
     .toBe('const DATA = {"a":"$& $\' $1 $$"};');
   expect(() => injectData('const DATA = {};', {})).toThrow();
+});
+
+test('replaceData: 편집기의 내장 DATA 를 통째로 바꾸고 나머지는 그대로', () => {
+  const src = read('public', 'dex-editor.html'), b = findDataBlock(src);
+  const dex = { ...loadDex(), _t: "고친 값 $& $' $1 {\"}" };                              // 편집기에 든 것과 다른 데이터
+  const out = replaceData(src, dex), nb = findDataBlock(out);
+  assert.deepStrictEqual(JSON.parse(nb.json), dex);
+  expect(out.slice(0, nb.start) === src.slice(0, b.start)).toBe(true);                  // 통째 diff 가 찍히지 않게 boolean 으로 본다
+  expect(out.slice(nb.end) === src.slice(b.end)).toBe(true);
+  expect(() => replaceData('const DATA = /*@@DEX@@*/null;', {})).toThrow(/dex-editor\.html.*못 찾음/);
 });
 
 test('findDataBlock', () => {

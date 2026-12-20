@@ -1,11 +1,11 @@
 // vite build 뒤에 돈다: dist/work.html(틀)로 작품마다 dist/DB/<시리즈키>/<slug>/index.html 을 찍고,
-// dist/DB/index.html 에 DATA 를 다시 넣고, dist/index.html 의 숫자 자리를 채운다.
+// dist/DB/index.html 과 dist/dex-editor.html 에 DATA 를 다시 넣고, dist/index.html 의 숫자 자리를 채운다.
 // 사용: node scripts/build-pages.mjs   (npm run build 가 부른다)
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { runnerImport } from 'vite';
-import { ROOT, loadDex, injectData, listWorks } from './lib/dex.mjs';
+import { ROOT, loadDex, injectData, replaceData, listWorks } from './lib/dex.mjs';
 
 const { buildMeta, inject } = createRequire(import.meta.url)('../api/_lib/meta-core.js');
 // model.ts 는 vite 로 읽는다 → node 버전(타입 지우기 지원 여부)에 안 묶인다
@@ -45,8 +45,9 @@ for (const x of works) {
 }
 rmSync(dist('work.html'));   // 틀은 공개 페이지가 아니다
 
-// 2) 도감(기존 화면)의 DATA
+// 2) 도감(기존 화면)과 편집기의 DATA — 데이터는 data/dex.json 한 곳
 writeFileSync(dist('DB', 'index.html'), injectData(read(dist('DB', 'index.html')), dex));
+writeFileSync(dist('dex-editor.html'), replaceData(read(dist('dex-editor.html')), dex));
 
 // 3) 홈 숫자
 const years = works.map((x) => +String(x.work.year || '').slice(0, 4)).filter(Boolean);

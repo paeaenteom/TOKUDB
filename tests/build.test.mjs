@@ -65,6 +65,10 @@ test('dist/DB/index.html 의 DATA = data/dex.json', () => {
   expect(html.includes('@@DEX@@')).toBe(false);
 });
 
+test('dist/dex-editor.html 의 내장 DATA = data/dex.json', () => {
+  expect(JSON.parse(findDataBlock(read('dex-editor.html')).json)).toEqual(loadDex());
+});
+
 test('홈 숫자: 자리표시가 남지 않고 실제 값', () => {
   const html = read('index.html');
   expect(html.includes('@@STAT')).toBe(false);                         // 통째 diff 가 찍히지 않게 boolean 으로 본다

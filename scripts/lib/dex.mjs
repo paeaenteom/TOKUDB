@@ -41,4 +41,11 @@ export function injectData(html, dex) {
   return html.slice(0, at) + JSON.stringify(dex) + html.slice(at + PLACEHOLDER.length);
 }
 
+/* DATA 가 통째로 박힌 문서(편집기 public/dex-editor.html)의 DATA 블록을 dex 로 바꾼다 — 편집기의 "내장 데이터"가 data/dex.json 과 어긋나지 않게 */
+export function replaceData(html, dex) {
+  const b = findDataBlock(html);
+  if (!b) throw new Error('dex-editor.html 에서 "const DATA = {…}" 블록을 못 찾음 — 편집기의 내장 데이터를 data/dex.json 으로 맞출 수 없다');
+  return html.slice(0, b.start) + JSON.stringify(dex) + html.slice(b.end);   // slice 로 붙임(injectData 와 같은 이유)
+}
+
 export { listWorks } from './works.mjs';
