@@ -96,17 +96,22 @@
     a(data, { transform: L.vert ? ['perspective(1100px) rotateX(-90deg)', 'perspective(1100px) rotateX(0deg)'] : ['perspective(1100px) rotateY(90deg)', 'perspective(1100px) rotateY(0deg)'], filter: ['brightness(.5)', 'brightness(1)'] }, T3, T4, 'cubic-bezier(.3,.55,.2,1)');
     [...data.children].forEach((el, i) => a(el, el.matches('.x') ? { opacity: [0, 1] } : { opacity: [0, 1], transform: ['translateY(7px)', 'none'] }, T3 + 220 + i * 38, T3 + 470 + i * 38, 'cubic-bezier(.2,.7,.2,1)'));
   }
+  /* 뒤 화면(.bx 안에서 팝업 말고 전부)은 열린 동안 못 누르고 초점도 못 간다 */
+  const behind = (on: boolean) => { for (const el of bx().children) if (el !== dp && el !== dim) el.toggleAttribute('inert', on); };
   function reset(slot: HTMLElement) {
+    behind(false);                            /* 초점을 슬롯으로 돌려주기 전에 풀어야 한다(inert 면 focus 가 안 먹음) */
     A.forEach((a) => a.cancel()); A = [];
     slot.classList.remove('act'); dp.classList.remove('show'); dim.classList.remove('on');
     c3 = null; eds = []; drag = null;
     if (!slot.matches(':hover')) bx().style.removeProperty('--c');
-    if (dp.contains(document.activeElement)) slot.focus({ preventScroll: true });
+    const f = document.activeElement;         /* 초점이 팝업 안이거나 아무 데도 없으면(Tab 으로 페이지 밖에 나갔다 옴) 연 슬롯으로 돌려준다 */
+    if (!f || f === document.body || dp.contains(f)) slot.focus({ preventScroll: true });
     cur = null;
   }
   export async function open(slot: HTMLElement, c: Card) {
     if (busy || cur) return; busy = true; cur = slot;
     try {
+      behind(true);
       bx().style.setProperty('--c', hue(slot));
       card = c; await tick();               /* Svelte 가 큰 카드와 글을 그린 뒤에 잰다 */
       c3 = big.querySelector<HTMLElement>('.c3')!; eds = [...c3.querySelectorAll<HTMLElement>('.ed')]; pose(0, 0);
@@ -117,6 +122,9 @@
       await done();
       ready = !RM;                            /* 다 열린 뒤에만 기울기·돌리기 받음(움직임 줄이기면 안 받음) */
       x.focus({ preventScroll: true });
+    } catch (e) {
+      cur = null; reset(slot);                /* 여는 중 오류: 잠금·inert·표시를 전부 풀어 다음 카드가 열리게 */
+      console.error('카드 상세를 열지 못함', e);
     } finally { busy = false; }
   }
   export async function close() {
@@ -134,7 +142,7 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="dim" bind:this={dim} onclick={close}></div>
-<div class="dp" bind:this={dp} role="dialog" aria-label="캐릭터 상세">
+<div class="dp" bind:this={dp} role="dialog" aria-modal="true" aria-label="캐릭터 상세">
   <div class="mv" bind:this={mv}>
     <div class="data" bind:this={data} data-no={card?.no}>
       <div class="k mono">CHARACTER DATA // <span class="num">{card?.no}</span></div>

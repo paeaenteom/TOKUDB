@@ -126,6 +126,39 @@ test.describe('고레인저 · 데스크톱', () => {
     await expect(mainTab(page, 'VILLAIN')).toHaveClass(/on/);
   });
 
+  test('R15: 열린 동안 뒤 화면은 inert, 팝업은 aria-modal', async ({ page }) => {
+    await slot(page, '아카레인저').click();
+    await opened(page);
+    await expect(page.locator('.dp')).toHaveAttribute('aria-modal', 'true');
+    // .bx 안에서 팝업(.dim·.dp)만 빼고 전부 inert
+    expect(await page.locator('.bx > *').evaluateAll((els) => els.map((e) => e.matches('.dim, .dp') !== e.hasAttribute('inert')))).not.toContain(false);
+    await page.keyboard.press('Tab');                                                    // 초점이 뒤 화면으로 못 나감
+    expect(await page.evaluate(() => !!document.activeElement!.closest('[inert]'))).toBe(false);
+    await page.keyboard.press('Escape');
+    await closed(page);
+    await expect(page.locator('[inert]')).toHaveCount(0);
+    await expect(slot(page, '아카레인저')).toBeFocused();
+    await mainTab(page, 'VILLAIN').click();                                              // 실제 클릭이 다시 닿음
+    await expect(mainTab(page, 'VILLAIN')).toHaveClass(/on/);
+  });
+
+  test('R15: 여는 중 오류가 나도 잠기지 않는다', async ({ page }) => {
+    const logged: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') logged.push(m.text()); });
+    await page.evaluate(() => {                                                          // 다음 animate() 한 번만 실패
+      const orig = Element.prototype.animate;
+      Element.prototype.animate = function () { Element.prototype.animate = orig; throw new Error('boom'); };
+    });
+    await slot(page, '아카레인저').click();
+    await expect.poll(() => logged.join()).toContain('boom');                            // 삼키지 않고 콘솔에 남김
+    await expect(page.locator('.dp.show, .slot.act, .dim.on, [inert]')).toHaveCount(0);
+    await slot(page, '아오레인저').click();                                              // 다른 카드가 정상으로 열림
+    await opened(page);
+    await expect(page.locator('.dp h3')).toHaveText('아오레인저');
+    await mainTab(page, 'VILLAIN').evaluate((el: HTMLElement) => el.click());            // 열린 동안의 잠금은 그대로
+    await expect(mainTab(page, 'HERO')).toHaveClass(/on/);
+  });
+
   test('Review Focus 2: 그림 없는 괴인은 새긴 "?"', async ({ page }) => {
     await mainTab(page, 'VILLAIN').click();
     await subTab(page, '강철군단').click();
