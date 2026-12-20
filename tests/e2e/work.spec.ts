@@ -28,6 +28,23 @@ test.describe('고레인저 · 데스크톱', () => {
     await expect(page.locator('.chip')).toHaveText(['전 84화', '주연 6', '괴인 87']);
   });
 
+  test('머리 요약은 3줄까지만 보이고 글은 전부 남아 있다', async ({ page }) => {
+    const p = page.locator('.info p');
+    expect((await p.boundingBox())!.height).toBeLessThanOrEqual(14 * 1.6 * 3 + 1);
+    await expect(p).toContainText('시리즈 최장·최고 시청률(최고 약 22%) 기록.');                 // work.summary 의 끝 문장
+    expect(await p.getAttribute('title')).toBe(await p.textContent());
+  });
+
+  test('카드의 반점 층은 grain.webp', async ({ page, request }) => {
+    expect((await request.get('/img/grain.webp')).headers()['content-type']).toBe('image/webp');
+    await expect(page.locator('.slot .paint').first()).toHaveCSS('background-image', /\/img\/grain\.webp/);
+    await expect(page.locator('.slot .paint').first()).toHaveCSS('opacity', '0.35');
+    await expect(page.locator('.slot .face').first()).toHaveCSS('background-image', /\/img\/stone\.webp/);
+    const after = await page.locator('.slot .face').first().evaluate((el) => { const c = getComputedStyle(el, '::after'); return [c.backgroundImage, c.opacity]; });
+    expect(after[0]).toMatch(/\/img\/grain\.webp/);                                    // 면의 미세 반점
+    expect(after[1]).toBe('0.16');
+  });
+
   test('VILLAIN 탭: 군단 띠 6칸, 첫 묶음 16장, 강철군단 22장', async ({ page }) => {
     await mainTab(page, 'VILLAIN').click();
     await expect(page.locator('.band.sub .tab')).toHaveCount(6);
@@ -156,6 +173,7 @@ test.describe('모바일 390×844', () => {
     expect(new Set(tops.slice(0, 3)).size).toBe(1);
     expect(tops[3]).toBeGreaterThan(tops[0]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);   // 가로로 안 넘침
+    expect((await page.locator('.info p').boundingBox())!.height).toBeLessThanOrEqual(14 * 1.6 * 3 + 1);   // 요약 3줄
     await slot(page, '아카레인저').click();
     await opened(page);
     await expect(page.locator('.dp')).toHaveClass(/vert/);
@@ -164,6 +182,7 @@ test.describe('모바일 390×844', () => {
     expect(data.x).toBeGreaterThanOrEqual(0);
     expect(data.x + data.width).toBeLessThanOrEqual(390);
   });
+
   test('군단 띠: 고른 칸이 띠 가운데로 밀려 온다', async ({ page }) => {
     await go(page, 'gorenger');
     await mainTab(page, 'VILLAIN').click();
@@ -196,6 +215,8 @@ test.describe('티가 (군단 설정·색·그림 없음)', () => {
   test('하위 띠 없음, 빌런 90장, 게이지 VILLAINS', async ({ page }) => {
     await expect(page.locator('.slot')).toHaveCount(5);
     await expect(page.locator('.slot .qm')).toHaveCount(5);
+    expect((await page.locator('.info p').boundingBox())!.height).toBeLessThanOrEqual(14 * 1.6 * 3 + 1);   // 559자 요약도 3줄
+    expect((await page.locator('.info p').textContent())!.length).toBeGreaterThan(550);
     await expect(page.locator('#kvsw')).toHaveCount(0);                                  // 키비주얼이 없으면 스위치도 없음
     await mainTab(page, 'VILLAIN').click();
     await expect(page.locator('.band.sub')).toHaveCount(0);

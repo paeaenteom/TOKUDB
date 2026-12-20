@@ -28,8 +28,9 @@ python -I tools/relief/batch.py <작품 slug> [--out 폴더] [--only 이름 ...]
 
 ## 파일
 - `cut.py` 배경 제거 · `fix.py` 다각형으로 고침 · `flat.py` 납작한 색 면 · `weather.py` 바랜 페인트(`relief.py`가 부름) · `relief.py` 음각 선 + 바랜 채색
-- `stone.py <출력 stone.webp> [비교.png]` — v24 카드의 돌 질감(SVG 필터 `#rough`·`#grain`)을 512×512 이음매 없는 타일로 굽는다(헤드리스 Edge 필요). 결과 `public/img/stone.webp`.
+- `stone.py <출력 stone.webp> [비교.png]` — v24 카드의 돌 질감(SVG 필터 `#rough`·`#grain`)을 512×512 이음매 없는 타일 두 장으로 굽는다(헤드리스 Edge 필요). 결과 `public/img/stone.webp`(요철) + 같은 폴더 `grain.webp`(반점).
   ```css
-  background: url(/img/stone.webp) 0 0/512px, radial-gradient(120% 80% at 30% 15%,#2a2c30,#141518 60%,#0c0d0f);
+  /* 면 */   background: url(/img/stone.webp) 0 0/512px, radial-gradient(120% 80% at 30% 15%,#2a2c30,#141518 60%,#0c0d0f);
+  /* 반점 */ background: url(/img/grain.webp) 0 0/512px; opacity: .16; /* 면 .16 · 그림 위 .35 · 옆면 .22 */
   ```
-  반투명 흰색 한 층이라 블렌드 모드 없이 그라디언트 위에 깔면 된다. 바탕 밝기 0.10 기준으로 구워서, 카드 면 색을 크게 바꾸면 `BASE`를 맞춰 다시 굽는다.
+  둘 다 반투명 흰색 한 층이라 블렌드 모드 없이 깔면 된다. 반점은 카드 배율을 되돌려 화면 픽셀 1:1 로 그린다(`src/work/work.css`). 요철은 바탕 밝기 0.10 기준으로 구워서, 카드 면 색을 크게 바꾸면 `BASE`를 맞춰 다시 굽는다.

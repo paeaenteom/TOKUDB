@@ -77,7 +77,7 @@
     <div class="info">
       <div class="mono stat">{view.kicker}</div>
       <h4>{view.titleKo}</h4>
-      <p>{view.titleJp} · {view.summary}</p>
+      <p title="{view.titleJp} · {view.summary}">{view.titleJp} · {view.summary}</p>
       <div class="chips">{#each view.chips as c}<span class="chip">{c}</span>{/each}</div>
     </div>
   </div>

@@ -47,5 +47,7 @@ describe('gorenger 부조 이미지', () => {
     expectAlphaWebp('public/DB/img/gorenger/etc/gorenger_logo_stone.webp');
     const s = expectAlphaWebp('public/img/stone.webp');
     expect([s.w, s.h]).toEqual([512, 512]);
+    const g = expectAlphaWebp('public/img/grain.webp');   // 반점 층만(그림 위·옆면)
+    expect([g.w, g.h]).toEqual([512, 512]);
   });
 });
