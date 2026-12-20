@@ -5924,6 +5924,8 @@ function edUpdatePending(){
    ② source는 "/DB/(.+)" 같은 정규식 형태 유지 — ":path*"는 꼬리 슬래시(/DB/x/)를 매칭 못해 404 남
    ③ "regions":["hnd1"](도쿄) 유지 — /api/news가 TTFC 신착 페이지의 GEO_BLOCKED를 통과하려면 필요 */
 const ED_VERCEL_JSON = `{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "cleanUrls": true,
   "regions": [
     "hnd1"
