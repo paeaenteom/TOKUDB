@@ -348,6 +348,8 @@ button{font-family:inherit}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.scard{opacity:1;transform:none}}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 </style>
+<!-- 새 작품 페이지와 같은 색·글꼴(이 페이지의 :root 값을 덮어씀) -->
+<link rel="stylesheet" href="/css/tokens.css">
 </head>
 <body>
 <div class="bg grad"></div>
@@ -629,6 +631,7 @@ let curWork=null;
 function openWork(key,eIdx,wi,fromRoute){
   const s=getSeries(key);if(!s)return showHome();
   const w=s.eras[eIdx].works[wi];if(!w)return showSeries(key);
+  if(!fromRoute&&hopToWork(key,workSlug(w,eIdx,wi)))return;
   curWork={key,eIdx,wi};
   setAccent(s.c);
   if(!fromRoute)pushURL(dbBase()+key+'/'+workSlug(w,eIdx,wi)+'/');
@@ -1009,12 +1012,27 @@ function applyHashModal(key,eIdx,wi){
     closeModal();
   }finally{HASH_LOCK=false;}
 }
+/* 작품 화면은 새로 만든 페이지(/DB/<시리즈>/<slug>)가 맡는다 → 주소를 통째로 옮기고 true.
+   그 주소에 새 페이지가 없으면 서버가 이 도감을 다시 내준다 → 같은 주소로 보낸 지 1초 안에 열린 문서면 false(옛 작품 화면). */
+function hopToWork(key,slug){
+  const url=dbBase()+key+'/'+slug,now=Date.now();
+  try{
+    const rec=sessionStorage.getItem('pae_hop')||'';
+    // 지금이 아니라 이 문서가 열리기 시작한 때로 잰다: 지금으로 재면 1초 넘게 걸려 열린 문서가 끝없이 다시 넘어간다
+    const d=now-performance.now()-parseInt(rec);
+    if(rec.slice(rec.indexOf('|')+1)===url&&d>-200&&d<1000)return false;
+    sessionStorage.setItem('pae_hop',now+'|'+url);
+  }catch(e){return false;}   // 저장소를 못 쓰면 되풀이를 못 막으니 넘기지 않는다
+  // 이미 그 주소면 다시 받기: assign 은 #이름이 붙은 같은 주소를 새로 받지 않는다
+  if(location.pathname.replace(/\/$/,'')===url)location.reload();else location.assign(url+location.hash);
+  return true;
+}
 function routeTo(){
   const rest=location.pathname.replace(/^.*\/DB\/?/,'').replace(/\/$/,'');
   const parts=rest.split('/').filter(Boolean);
   const skey=parts[0],wslug=parts[1];
   if(skey&&getSeries(skey)){
-    if(wslug){const f=findWorkBySlug(skey,wslug);if(f){showSeries(skey,true);openWork(skey,f.eIdx,f.wi,true);applyHashModal(skey,f.eIdx,f.wi);return;}}
+    if(wslug){const f=findWorkBySlug(skey,wslug);if(f){if(hopToWork(skey,wslug))return;showSeries(skey,true);openWork(skey,f.eIdx,f.wi,true);applyHashModal(skey,f.eIdx,f.wi);return;}}
     showSeries(skey,true);return;
   }
   showHome(true);
