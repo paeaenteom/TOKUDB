@@ -12,6 +12,11 @@ const gauge = async (page: Page) => (await page.locator('.core span').innerText(
 const opened = (page: Page) => expect(page.locator('.dp .x')).toBeFocused();          // 여는 동작이 끝나면 닫기 단추에 초점이 간다
 const closed = (page: Page) => expect(page.locator('.dp.show')).toHaveCount(0);
 
+// 어느 테스트든 페이지에서 스크립트 오류가 나면 실패
+let errors: string[] = [];
+test.beforeEach(({ page }) => { errors = []; page.on('pageerror', (e) => errors.push(String(e))); });
+test.afterEach(() => { expect(errors).toEqual([]); });
+
 test.describe('고레인저 · 데스크톱', () => {
   test.beforeEach(({ page }) => go(page, 'gorenger'));
 
@@ -108,6 +113,30 @@ test.describe('고레인저 · 데스크톱', () => {
     await expect(slot(page, '사이보그Q').locator('.qm')).toBeVisible();
     await expect(slot(page, '사이보그Q').locator('img.fig')).toHaveCount(0);
     await expect(page.locator('img.fig[src=""], img.fig:not([src])')).toHaveCount(0);
+  });
+
+  test('카드에 올리면 강조색이 그 캐릭터 색으로', async ({ page }) => {
+    const accent = () => page.locator('.bx').evaluate((el: HTMLElement) => el.style.getPropertyValue('--c'));
+    await slot(page, '아카레인저').hover();
+    expect(await accent()).toBe('#E5352B');
+    await page.mouse.move(2, 2);
+    expect(await accent()).toBe('');
+  });
+
+  test('팝업 카드 3D: 올리면 기울고, 끌면 돌고, 놓으면 정면으로', async ({ page }) => {
+    await slot(page, '아카레인저').click();
+    await opened(page);
+    const c3 = page.locator('.dp .big .c3'), ry = () => c3.evaluate((el: HTMLElement) => parseFloat(el.style.getPropertyValue('--ry')));
+    const b = (await page.locator('.dp .big').boundingBox())!;
+    await page.mouse.move(b.x + b.width * .75, b.y + b.height * .5);
+    expect(await ry()).toBeCloseTo(7, 0);                                                // (0.75 - 0.5) × 28°
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width * .75 + 200, b.y + b.height * .5);
+    expect(await ry()).toBeCloseTo(7 + 180, 0);                                          // 끈 거리 × 0.9° → 뒷면
+    await expect(c3).toHaveClass(/drag/);
+    await page.mouse.up();
+    expect(await ry()).toBe(0);
+    await expect(c3).not.toHaveClass(/drag|live/);
   });
 
   test('⚙ 키비주얼 스위치', async ({ page }) => {
