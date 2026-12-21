@@ -85,3 +85,21 @@ test('기존 화면 세 곳이 공용 토큰(css/tokens.css)을 쓴다', async (
     expect(await page.evaluate(() => getComputedStyle(document.body).color), url).toBe('rgb(230, 235, 241)');   // --ink (홈은 --txt 로 이어 줌)
   }
 });
+
+test('모든 화면에서 사진 끌기·우클릭 저장을 막는다(guard.js)', async ({ page }) => {
+  for (const url of ['/', '/DB/', '/DB/search', WORK + '/', '/vwwww/']) {
+    await page.goto(url);
+    const r = await page.evaluate(() => {
+      const img = document.body.appendChild(document.createElement('img'));        // 화면마다 사진이 늦게 뜰 수 있어 시험용 사진을 직접 붙인다
+      const fire = (t: string) => !img.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true }));
+      const drag = !img.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true }));
+      const out = { drag, menu: fire('contextmenu'), userDrag: getComputedStyle(img).getPropertyValue('-webkit-user-drag') };
+      img.remove();
+      const p = document.body.appendChild(document.createElement('p'));
+      const textMenu = !p.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+      p.remove();
+      return { ...out, textMenu };
+    });
+    expect(r, url).toEqual({ drag: true, menu: true, userDrag: 'none', textMenu: false });   // 글자 위 우클릭은 그대로
+  }
+});
