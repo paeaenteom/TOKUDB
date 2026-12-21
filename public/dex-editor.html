@@ -6525,7 +6525,7 @@ document.addEventListener('click',function(e){
   if(navigator.clipboard)navigator.clipboard.writeText(u).catch(()=>{});
   if(typeof edToastMsg==='function')edToastMsg('API 링크 복사됨: '+u);
 });
-/* ── 폼 구분 표준 분류 + 직접 입력 (유빈 규칙: 변신체 라벨 = "구분 (폼이름)") ── */
+/* ── 폼 구분 표준 분류 + 직접 입력 (규칙: 변신체 라벨 = "구분 (폼이름)") ── */
 const ED_FORM_CATS=['기본','변형폼','강화폼','최종폼','특별폼'];
 function edParseCatLabel(s){
   const m=String(s||'').match(/^(.+?)\s*[（(](.+?)[）)]\s*$/);

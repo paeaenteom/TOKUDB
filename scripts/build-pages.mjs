@@ -48,6 +48,8 @@ rmSync(dist('work.html'));   // 틀은 공개 페이지가 아니다
 // 2) 도감(기존 화면)과 편집기의 DATA — 데이터는 data/dex.json 한 곳
 writeFileSync(dist('DB', 'index.html'), injectData(read(dist('DB', 'index.html')), dex));
 writeFileSync(dist('dex-editor.html'), replaceData(read(dist('dex-editor.html')), dex));
+// Vercel(VERCEL=1) 배포엔 편집기를 싣지 않는다 — 지금 사이트처럼 /dex-editor 는 404. 로컬 빌드는 테스트용으로 남김
+if (process.env.VERCEL) rmSync(dist('dex-editor.html'));
 
 // 3) 홈 숫자
 const years = works.map((x) => +String(x.work.year || '').slice(0, 4)).filter(Boolean);
