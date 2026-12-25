@@ -1,11 +1,11 @@
 /* 벽화 만들기(브라우저 안에서, 미리 한 번만): 검은 돌 → 흙 물감 → 새긴 윤곽 → 천 년치 벗겨짐·금 → 왼쪽 위 빛.
    render(그림, {name, stone, seed}) → [색(가장자리로 갈수록 투명해져 판의 검은 돌과 이어진다), 깊이]. 실행은 tools/murals.mjs */
-import {C,ell} from './mural-art.js';import {ART} from './kit-art.js';import {drawGlyph} from '../src/glyph.js';import {rng} from '../src/stone.js';
+import {C,ell} from './mural-art.js';import {ART} from './art-all.js';import {drawGlyph} from '../src/glyph.js';import {rng} from '../src/stone.js';
 export const W=480,H=410;const S=3,OUT=1.5,Z=.86,OX=240,OY=45,w=W*S,h=H*S,INK='#120a08',DUST='#a89c84';
 const cv=(a=w,b=h)=>{const c=document.createElement('canvas');c.width=a;c.height=b;return c.getContext('2d',{willReadFrequently:true})},rgb=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16)),sm=(a,b,v)=>(v=Math.min(1,Math.max(0,(v-a)/(b-a))),v*v*(3-2*v));
 /* 부드러운 잡음 한 장(칸 크기 z, 겹 n) */
 const noise=(seed,z,n)=>{const out=new Float32Array(w*h);let amp=1,sum=0;for(let o=0;o<n;o++,z/=2.1,amp*=.55){const r=rng(seed+o*97),gw=Math.ceil(w/z)+2,gh=Math.ceil(h/z)+2,g=Float32Array.from({length:gw*gh},r);sum+=amp;for(let y=0;y<h;y++){const v=y/z,j=v|0,b=v-j,t=b*b*(3-2*b);for(let x=0;x<w;x++){const u=x/z,i=u|0,a=u-i,s=a*a*(3-2*a),k=j*gw+i;out[y*w+x]+=amp*((g[k]*(1-s)+g[k+1]*s)*(1-t)+(g[k+gw]*(1-s)+g[k+gw+1]*s)*t)}}}return out.map(v=>v/sum)};
-export function render(key,{name,stone,seed}){
+export function render(key,{name,stone,seed,art=ART[key]}){
  const G=cv(),F=cv(),D=cv(),K=cv(),q=rng(seed);D.fillStyle='#808080';D.fillRect(0,0,w,h);
  for(const x of[G,F,D]){x.setTransform(S*Z,0,0,S*Z,OX*S,OY*S);x.lineJoin=x.lineCap='round'}
  let P=G,soft=.5; // 지금 칠하는 겹과 새김의 세기: 배경은 얕게, 몸은 깊게
@@ -24,10 +24,10 @@ export function render(key,{name,stone,seed}){
   flip:fn=>{for(const q of[P,D]){q.save();q.scale(-1,1)}fn();for(const q of[P,D])q.restore()},
   clip:(d,fn)=>{const p=new Path2D(d);for(const x of[P,D]){x.save();x.clip(p)}fn();for(const x of[P,D])x.restore()},
   eye1:(x,y,rx,ry,px,py,pr,ph=pr)=>{fill(ell(x,y,rx,ry),{f:C.W,up:1.1,l:2.8});fill(ell(px,py,pr,ph),{f:C.K,up:.6,l:0});fill(ell(px+pr*.3,py-ph*.4,pr*.32),{f:'#f4ecd6',up:1,l:0})},eye:(...z)=>mirror(1,()=>a.eye1(...z))};
- ART[key].bg(a);
+ art.bg(a);
  /* 발밑 띠: 이름을 되풀이해 새긴 줄 */
  a.s('M-214 376L214 376L214 400L-214 400Z',{f:C.D,l:2.4,up:.5});const gl=[...name];for(let i=0,x=-206;x<194;i++,x+=21){if(i%(gl.length+1)===gl.length){a.s(`M${x+8} 382L${x+14} 388L${x+8} 394L${x+2} 388Z`,{f:C.Y,l:1,up:.7});continue}const c=gl[i%(gl.length+1)];drawGlyph(P,c,x,378,20,C.Y);drawGlyph(D,c,x,378,20,'#202020')}
- P=F;soft=1;ART[key].fg(a);
+ P=F;soft=1;art.fg(a);
  /* 금: 벽을 타고 내려온 갈라짐 */
  for(let i=0;i<4;i++){let x=q()*w,y=q()<.6?0:h*q(),t=Math.PI/2+(q()-.5)*1.5;K.strokeStyle='#fff';K.beginPath();K.moveTo(x,y);for(let j=0,n=20+q()*34;j<n;j++){t+=(q()-.5)*.9;x+=Math.cos(t)*13;y+=Math.sin(t)*13;K.lineTo(x,y)}K.lineWidth=1.6+q()*2.4;K.stroke()}
  /* 손으로 그린 떨림: 겹들을 같은 잡음으로 조금 민다 */

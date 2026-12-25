@@ -1,6 +1,6 @@
 /* 첫 화면 하나: 모래를 쓸어 석판을 꺼내면, 드러난 바코드를 화면 화소에서 읽고, 읽은 코드가 등록부에 있을 때만 석판이 일어서며 안으로 들어간다. 만든이 paeaenteom */
 import * as T from 'three';
-import {Bed} from './bed.js';import {makeSlab} from './slab.js';import {sandShared,makeSand} from './sand.js';import {makeGrains,makeDust} from './grains.js';import {makeRocks} from './rocks.js';import {row128} from './stone.js';import {mainSpec} from './specs.js';import {makeOrigins} from './origins.js';import {makeFocus} from './focus.js';import {makeSky} from './sky.js';import {makeSound} from './sound.js';
+import {kinds} from './cast.js';import {Bed} from './bed.js';import {makeSlab} from './slab.js';import {sandShared,makeSand} from './sand.js';import {makeGrains,makeDust} from './grains.js';import {makeRocks} from './rocks.js';import {row128} from './stone.js';import {mainSpec} from './specs.js';import {makeOrigins} from './origins.js';import {makeFocus} from './focus.js';import {makeSky} from './sky.js';import {makeSound} from './sound.js';
 const REG={'DE-C0SH-6WDJ':{ko:'도감 전체'},'SE-TSCT-JTFZ':{ko:'슈퍼전대',o:0},'ME-9C6M-1H00':{ko:'메탈히어로',o:1},'RI-5VAR-RDTQ':{ko:'가면라이더',o:2},'RE-1XHZ-BPM9':{ko:'프로젝트 레드',o:3},'UL-8X0C-9AZX':{ko:'울트라맨',o:4},'MA-1T5E-8GYB':{ko:'마블',o:5},'DC-CBG0-4DFJ':{ko:'디시',o:6},'ET-DKDR-EY5R':{ko:'그 밖의 영웅',o:7}}; // 코드 → 들어갈 곳. 이동은 오직 여기서만 정해진다
 const $=i=>document.getElementById(i),body=document.body,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* 글씨 바꾸기: 내용은 곧바로 바뀌고(읽어 주기·시험은 그대로), 눈에는 옛 글이 스러진 뒤 새 글이 떠오른다. 이어 붙는 글(코드가 한 자씩 찍힐 때)은 그대로 둔다 */
@@ -202,12 +202,12 @@ mark('석판');const flash=new T.PointLight(0xffffff,0,9);scene.add(flash);
  const choose1=async(w,b)=>{if(body.dataset.state!=='list')return;scr.tile=b;state('card');lab.look(2,calm);say(w.ko+' 새기는 중');const get=async u=>{if(!u)return null;const i=new Image();i.src=u;try{await i.decode();return i}catch(e){console.warn('로고 없이 새김',u,e);return null}},[logo,fig]=await Promise.all([get(w.paint),get(w.fig)]);if(body.dataset.state!=='card'||scr.tile!==b)return;
   lab.inject(w,{logo,fig},()=>{if(body.dataset.state!=='card')return;say(w.ko+' 석판이 완성됐어요');const go=()=>{if(body.dataset.state!=='card'||scr.tile!==b)return;if(lab.castReady)takeCard(w);else setTimeout(go,120)};if(lab.cast())setTimeout(go,calm?600:1400)},calm)};
  /* 새긴 카드를 케이스에서 꺼내 뒤쪽 태블릿에 꽂고, 해독된 캐릭터를 바닥 책상의 석판에 새긴다 */
- let mark2=-1;const takeCard=w=>{if(!lab.take(w.ko,calm))return;mark2=-1;at4=-1;hurry=false;state('turn')},
-  castStep=st=>{if(lab.pinned){mark2=-1;return}if((hurry||calm)&&st==='turn'){hurry=false;lab.rush()}const t=lab.taking,c=lab.cast(),n=lab.STEP.findLastIndex(m=>t>=m[0]);if(t>=lab.STEP[4][0]&&st==='turn')state('shelf');if(n!==mark2){mark2=n;say(lab.STEP[n][1]??`${c.ko} ${c.list.length}${c.of} 모두 나타났어요 — 석판을 누르면 폼과 무기를 봐요`)}};
+ let mark2=-1;const takeCard=w=>{if(!lab.take(w.ko,calm))return;lab.STEP.at(-1)[0]=lab.castEnd;snd.cast(lab.cells);mark2=-1;at4=-1;hurry=false;state('turn')},
+  castStep=st=>{if(lab.pinned){mark2=-1;return}if((hurry||calm)&&st==='turn'){hurry=false;lab.rush()}const t=lab.taking,c=lab.cast(),n=lab.STEP.findLastIndex(m=>t>=m[0]);if(t>=lab.STEP[4][0]&&st==='turn')state('shelf');if(n!==mark2){mark2=n;say(lab.STEP[n][1]??`${c.ko} ${c.list.length}${c.of}${c.list.length>1?' 모두':'이'} 나타났어요${c.list.some(o=>o.kit.length)?' — 석판을 누르면 딸린 카드가 나와요':''}`)}};
  /* 캐릭터 석판을 집어 리더의 캐릭터 칸에 꽂으면 그 캐릭터의 폼·무기가 책상에 새겨진다 */
  let mark3='',at4=-1;const slip=i=>{if(!lab.pick(i,calm))return;at4=i;mark3='';hurry=false;$('c').style.cursor='';state('slip')},
   unslip=()=>{lab.unpick(calm);say('석판을 제자리에 놓는 중');mark2=-1;state('shelf')},
-  kitStep=st=>{if(hurry&&st==='slip'){hurry=false;lab.pinRush()}const p=lab.pinned,h=p?.hero;if(!p)return;if(p.shown&&st==='slip')state('kit');const L=p.shown?p.t-p.show-.7:-1,sum=()=>['폼','무기','장비'].map(k=>[k,h.kit.filter(o=>o.kind===k).length]).filter(a=>a[1]).map(a=>a.join('\u00a0')).join(', '),
+  kitStep=st=>{if(hurry&&st==='slip'){hurry=false;lab.pinRush()}const p=lab.pinned,h=p?.hero;if(!p)return;if(p.shown&&st==='slip')state('kit');const L=p.shown?p.t-p.show-.7:-1,sum=()=>kinds(h.kit).map(a=>a.join('\u00a0')).join(', '),
     done=h&&L>=lab.kitEnd,m=p.read&&!h?'석판의 코드를 못 읽었어요. 돌아가서 다시 꽂아 주세요':done?`${h.ko}의 ${sum()} — 모두 나타났어요`:p.shown?`${h.ko}의 카드를 새기는 중`:p.read?'태블릿이 해독하는 중':p.t>=lab.PK.IN?'캐릭터 칸에 꽂는 중':'석판을 리더로 옮기는 중';if(m!==mark3){mark3=m;say(m);if(done)snd.play('done',.6)}
     const n=L<0?-1:Math.min(Math.floor(L/lab.EACH),h.kit.length-1);if(n>(p.rang??-1)){p.rang=n;snd.play('glyph',.3,.84+n*.03)}},
   /* 자판: 화살표로 석판을 고르고 Enter 로 꽂는다 */

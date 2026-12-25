@@ -2,11 +2,11 @@
    리더의 목은 둘이다: 작품 카드, 캐릭터 석판. 책상의 석판을 집어 둘째 목에 꽂으면 나머지 돌이 지워지고 그 캐릭터의 폼·무기가 새겨진다.
    그림은 시각의 함수: u = 꽂힌 뒤 지난 초(태블릿), v = 석판으로 신호가 간 뒤 지난 초. 지우기만 흐른 시간으로 */
 import * as T from 'three';import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {clamp,ease,glow} from './glow.js';import {makeKit,V3,HP} from './lab-parts.js';import {drawGlyph} from './glyph.js';import {rng,fnv,C128,enc128,row128} from './stone.js';import {CARD_W,CARD_H,shape,solid} from './card.js';import {TK,EACH,CUT,ROW,ROW0,SEATS,PK} from './times.js';
+import {kinds} from './cast.js';import {clamp,ease,glow} from './glow.js';import {makeKit,V3,HP} from './lab-parts.js';import {drawGlyph} from './glyph.js';import {rng,fnv,C128,enc128,row128} from './stone.js';import {CARD_W,CARD_H,shape,solid} from './card.js';import {TK,EACH,CUT,ROW,ROW0,SEATS,PK} from './times.js';
 const CW=480,CH=640,FT='"Gowun Batang",serif',MONO='"Share Tech Mono",monospace',BG='#0a0d0f',WHITE=new T.Color(0xffffff);
 export function makeStation({wide,small,M,stone,grain,blob,cabM,k,calm}){
  const g=new T.Group(),{put,box,rbox,rod,bolt,ring,vent,flush}=makeKit(),lite=new T.MeshBasicMaterial({color:0}),liq=new T.MeshBasicMaterial({color:0}),core=new T.MeshBasicMaterial({color:0}),led=new T.MeshBasicMaterial({color:0}),far=a=>a.forEach(q=>{q.castShadow=false}); // 그림자 등은 저 앞 판만 비춘다
- const N=SEATS,CO=wide?7:4,RO=Math.ceil(N/CO),SC=wide?1:.9,PX=wide?.56:.46,PZ=wide?.86:.79,SX=wide?1.62:1.98,ZC=wide?.2:.5,FL=-.34,LEANS=.26,SL=CARD_H*SC,LH=wide?.1:.09, // 바닥 책상: 높이 FL, 석판은 LEANS 만큼만 앞이 들려 누워 있다
+ const N=SEATS,CO=wide?8:4,RO=Math.ceil(N/CO),SC=wide?1:.9,PX=wide?.56:.46,PZ=wide?.86:.79,SX=wide?1.9:1.98,ZC=wide?.2:.5,FL=-.34,LEANS=.26,SL=CARD_H*SC,LH=wide?.1:.09, // 바닥 책상: 높이 FL, 석판은 LEANS 만큼만 앞이 들려 누워 있다
   X0=wide?-.64:.72,X1=SX+(CO-1)/2*PX+.36,Z0=ZC-RO*PZ/2-.12,Z1=ZC+RO*PZ/2+.16,
   cell=i=>{const r=i/CO|0;return[SX+(i%CO-(CO-1)/2)*PX,ZC+(r-(RO-1)/2)*PZ+.24]}; // [가운데 x, 석판 아랫변 z]. 뒤에서 앞으로, 왼쪽에서 오른쪽으로
  const TW=wide?.84:.56,TH=wide?.58:.78,TX=wide?-1.35:0,LEAN=wide?-.26:-.2,TY=(wide?.05:.58)+TH/2*Math.cos(LEAN),RW=(CARD_W+.12)*k,SW=(CARD_W+.12)*SC,RX=wide?-2.12:-SW/2,QX=wide?RX-(RW+SW)/2:RW/2,RZ=wide?.08:.25,PW=wide?1000:700,PH=Math.round(PW*TH/TW);
@@ -81,10 +81,14 @@ export function makeStation({wide,small,M,stone,grain,blob,cabM,k,calm}){
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance=totalEmissiveRadiance*rev+uC*hot*2.2;')};
   const m=new T.Mesh(solid(sh.P),[f,side]),[x,z]=cell(i);m.scale.setScalar(SC);m.rotation.x=RX0;m.position.set(x,EY0+SL/2*sn,z-SL/2*cs);g.add(m);return{L,t,uK,sh,f,m}});
  /* 이름표: 한 장에 두 줄로 */
- const LW=CARD_W*SC,NC=Math.ceil(N/2),CWL=wide?340:300,CHL=Math.round(CWL*LH/LW),lx=px(CWL*NC,CHL*2),lT=txt(lx);for(let i=0;i<N;i++){const p=plane(LW,LH,lT),u=p.geometry.attributes.uv,c=i%NC,r=i/NC|0,[x,z]=cell(i);for(let j=0;j<4;j++)u.setXY(j,(c+u.getX(j))/NC,1-(r+1-u.getY(j))/2);p.rotation.x=-.9;p.position.set(x,FL+.082+.0076*Math.sin(.9),z+.092+.0076*Math.cos(.9));g.add(p)}
+ const LW=CARD_W*SC,NC=Math.ceil(N/2),CWL=wide?340:300,CHL=Math.round(CWL*LH/LW),lx=px(CWL*NC,CHL*2),lT=txt(lx),tags=[];for(let i=0;i<N;i++){const p=plane(LW,LH,lT),u=p.geometry.attributes.uv,c=i%NC,r=i/NC|0,[x,z]=cell(i);for(let j=0;j<4;j++)u.setXY(j,(c+u.getX(j))/NC,1-(r+1-u.getY(j))/2);p.rotation.x=-.9;p.position.set(x,FL+.082+.0076*Math.sin(.9),z+.092+.0076*Math.cos(.9));g.add(p);tags.push(p)}
  const light=new T.PointLight(0xffffff,0,5,1.4);light.position.set(SX-(wide?1.1:.7),1.75,ZC+.5);g.add(light);
  /* 카메라가 볼 자리: 3 리더와 태블릿, 4 바닥 책상 전체(위에서 비스듬히) */
  const eye=(x,y,z,hw,hh,up,e=0)=>{const o=new T.Object3D();o.position.set(x,y,z);o.rotation.x=-e;o.userData={hw,hh,up};g.add(o);return o},eyes={3:wide?eye(-1.93,small?.25:.33,0,1.04,small?.52:.44,.2):eye(0,.72,0,.44,.78,.1),4:wide?eye((X0+X1)/2,FL+.1,ZC+.05,(X1-X0)/2+.07,small?.98:.86,0,.98):eye((X0+X1)/2,FL+.1,ZC+.05,(X1-X0)/2,1.6,0,1.12)};
+ /* 석판이 한 줄도 안 되게 적으면 가운데 줄 한복판에 모아 놓고 카메라가 다가간다. seatOf[i] = i 번 석판이 놓인 자리(새겨지는 차례이기도 하다) */
+ const wideEye={p:eyes[4].position.clone(),u:eyes[4].userData};let seatOf=at.map((_,i)=>i);
+ const frame=n=>{const e=eyes[4];if(n>=CO||!n){e.position.copy(wideEye.p);e.userData=wideEye.u;return}const a=at[seatOf[0]],b=at[seatOf[n-1]];e.position.set((a[0]+b[0])/2,FL+.1,a[1]-SL*.4);e.userData={...wideEye.u,hw:Math.min(wideEye.u.hw,(n/2+.6)*PX),hh:wideEye.u.hh*(wide?.62:.34)}},
+  seat14=n=>{const s=n<CO?(RO>>1)*CO+(CO-n>>1):0,top=Array.from({length:n},(_,i)=>s+i);seatOf=[...top,...at.map((_,i)=>i).filter(i=>!top.includes(i))];slabs.forEach(({m},i)=>{const[x,z]=at[seatOf[i]];m.rotation.set(RX0,0,0);m.position.set(x,EY0+SL/2*sn,z-SL/2*cs);tags[i].position.x=x;tags[i].position.z=z+.092+.0076*Math.cos(.9)});frame(n)};
  const slot=new T.Object3D();slot.position.set(RX,bay[0].fl+CARD_H/2*k,RZ);g.add(slot);const dock=new T.Object3D();dock.position.set(QX,bay[1].fl+CARD_H/2*SC,RZ);g.add(dock);
 
  const tile=(x,t,z,a,op='source-over')=>{x.save();x.globalCompositeOperation=op;x.globalAlpha=a;for(let i=0;i<CW;i+=z)for(let j=0;j<CH;j+=z)x.drawImage(t,i,j,z,z);x.restore()},
@@ -110,43 +114,45 @@ export function makeStation({wide,small,M,stone,grain,blob,cabM,k,calm}){
  const bars=(code,x,y,w,h,k)=>{const E=[...enc128(code).flatMap(c=>C128[c]),2,3,3,1,1,1,2],n=E.reduce((a,b)=>a+b),u=w/n;let q=0;E.forEach((m,i)=>{if(i%2===0&&q*u<w*k)sx.fillRect(x+q*u,y,Math.min(m*u,w*k-q*u),h);q+=m})};
  const screen=(u,S)=>{const x=sx,p=(a,d=.35)=>ease((u-a)/d),X=wide?56:44;x.globalAlpha=1;x.fillStyle=BG;x.fillRect(0,0,PW,PH);x.textAlign='left';x.textBaseline='alphabetic';sT.needsUpdate=true;
   if(u<0||!S){x.fillStyle='#b9b4a8';x.font=`34px ${FT}`;x.textAlign='center';x.fillText('카드 석판을 기다리는 중',PW/2,PH/2+60);x.strokeStyle='#5d666b';x.lineWidth=3;x.strokeRect(PW/2-30,PH/2-78,60,80);x.beginPath();x.moveTo(PW/2-54,PH/2+12);x.lineTo(PW/2+54,PH/2+12);x.stroke();return}
+  /* 글씨를 폭에 맞춰 줄인다(찌그러뜨리지 않고) */
+  const fit=(t,w,n,f)=>{x.font=f(n);const m=x.measureText(t).width;if(m>w)x.font=f(Math.floor(n*w/m))};
   const{code,title,list,head}=S,kit=!!list[0]?.kind,q=clamp((u-.1)/.75,0,1);x.fillStyle=hue;bars(code,X,46,PW-2*X,54,q);if(q<1){x.fillStyle='#fff';x.fillRect(X+(PW-2*X)*q,38,3,70)}x.fillStyle='#b9b4a8';x.font=`28px ${MONO}`;x.fillText(code.slice(0,Math.ceil(q*code.length)),X,140);
   /* 이름: 고대 문자가 한 자씩 켜지고 한글로 풀린다 */
-  const t=[...title.replace(/[^가-힣]/g,'')],a=p(1.05,.4);t.forEach((c,i)=>{const v=p(.8+i*.05)*(1-a);if(v>0){x.globalAlpha=v;drawGlyph(x,c,X+i*62,166,76,hue)}});x.globalAlpha=a;x.fillStyle='#f1ece2';x.font=`700 ${wide?54:48}px ${FT}`;x.fillText(title,X-2,222);x.globalAlpha=p(ROW0+list.length*ROW+.2);x.fillStyle=hue;x.font=`30px ${FT}`;x.textAlign='right';x.fillText(head,PW-X,wide?220:140);x.textAlign='left';
-  const cols=wide?2:1,per=Math.ceil(list.length/cols),y0=wide?270:286,dy=Math.min(86,(PH-y0-16)/per),cw=(PW-2*X)/cols,ix=kit?74:52;list.forEach((o,i)=>{const s=ROW0+i*ROW,x0=X+(i/per|0)*cw,y=y0+i%per*dy,h=Math.min(50,dy*.84),d=p(s+.26,.3);x.globalAlpha=p(s,.2);x.fillStyle=kit?hue:'#8f989c';x.font=kit?`26px ${FT}`:`26px ${MONO}`;x.fillText(kit?o.kind:o.no?String(o.no).padStart(2,'0'):'—',x0,y+h*.58);
-    [...o.ko.replace(/[^가-힣]/g,'')].forEach((c,j)=>{x.globalAlpha=p(s+j*.02,.16)*(1-d);if(x.globalAlpha>0)drawGlyph(x,c,x0+ix+j*h*.8,y,h,hue)});x.globalAlpha=d;x.fillStyle='#f1ece2';x.font=`700 ${wide?31:30}px ${FT}`;x.fillText(o.ko,x0+ix,y+h*.56);const w=x.measureText(o.ko).width;x.fillStyle='#b9b4a8';x.font=`20px ${FT}`;x.fillText(o.jp,x0+ix+w+12,y+h*.54,Math.max(60,cw-ix-w-(wide?24:kit?232:12)));x.fillStyle=hue;x.font=`21px ${MONO}`;if(wide)x.fillText(o.code,x0+ix,y+h*1.02);else{x.textAlign='right';x.fillText(o.code,PW-X,y+h*.56);x.textAlign='left'}});x.globalAlpha=1};
+  const t=[...title.replace(/[^가-힣]/g,'')],a=p(1.05,.4);t.forEach((c,i)=>{const v=p(.8+i*.05)*(1-a);if(v>0){x.globalAlpha=v;drawGlyph(x,c,X+i*62,166,76,hue)}});x.globalAlpha=a;x.fillStyle='#f1ece2';x.font=`700 ${wide?54:48}px ${FT}`;x.fillText(title,X-2,222);x.globalAlpha=p(ROW0+list.length*ROW+.2);x.fillStyle=hue;const hd=wide?head:head.replaceAll(' · ','  ').replace(/(\D) (\d)/g,'$1$2');fit(hd,wide?1e4:PW-2*X-190,30,n=>`${n}px ${FT}`);x.textAlign='right';x.fillText(hd,PW-X,wide?220:140);x.textAlign='left';
+  const cols=wide?2:1,per=Math.ceil(list.length/cols),y0=wide?270:286,dy=Math.min(86,(PH-y0-16)/per),cw=(PW-2*X)/cols,num=list.some(o=>o.no),ix=kit?74:num?52:0,tight=wide&&dy<60,room=cw-ix-(wide?24:150);list.forEach((o,i)=>{const s=ROW0+i*ROW,x0=X+(i/per|0)*cw,y=y0+i%per*dy,h=Math.min(50,dy*.84),d=p(s+.26,.3);x.globalAlpha=p(s,.2);x.fillStyle=kit?hue:'#8f989c';x.font=kit?`26px ${FT}`:`26px ${MONO}`;if(kit||num)x.fillText(kit?o.kind:o.no?String(o.no).padStart(2,'0'):'—',x0,y+h*.58);
+    [...o.ko.replace(/[^가-힣]/g,'')].forEach((c,j,a)=>{x.globalAlpha=p(s+j*.02,.16)*(1-d);const g=Math.min(h,room/a.length/.8);if(x.globalAlpha>0)drawGlyph(x,c,x0+ix+j*g*.8,y,g,hue)});x.globalAlpha=d;x.fillStyle='#f1ece2';fit(o.ko,room,tight?27:wide?31:30,n=>`700 ${n}px ${FT}`);x.fillText(o.ko,x0+ix,y+h*(tight?.5:.56));const w=x.measureText(o.ko).width;x.fillStyle='#b9b4a8';x.font=`20px ${FT}`;const left=(wide?room:kit||num?room-14:cw-ix)-w-12;if(x.measureText(o.jp).width*.75<left)x.fillText(o.jp,x0+ix+w+12,y+h*(tight?.48:.54),left);x.fillStyle=hue;x.font=`${tight?18:21}px ${MONO}`;if(wide)x.fillText(o.code,x0+ix,y+h*1.02);else{x.textAlign='right';x.fillText(o.code,PW-X,y+h*.56);x.textAlign='left'}});x.globalAlpha=1};
 
  /* want = 자리마다 있어야 할 그림, done = 지금 돌에 칠해진 그림. 다르면 돌을 먼저 지우고(uK=0) 안 보이는 사이에 한 장씩 다시 칠한다 */
  let cast=null,want=Array(N).fill(null),title='',code='',hue='#ffffff',shot=null,named='',job=0,hero=null,seat=-1,keep=-1,was=0;const col=new T.Color(),done=Array(N).fill(null),nap=ms=>new Promise(r=>setTimeout(r,ms)),wait=PK.READ+.25, // wait: 캐릭터를 읽은 뒤에야 나머지 돌을 지운다
   pic=o=>Promise.all(['','-b'].map(async q=>{const m=new Image();m.src=o.pic+q+'.webp';await m.decode();return m})).catch(e=>(console.warn('벽화 없이 새김',o.pic,e),null)),full=()=>want.every((o,i)=>!o||done[i]===o),
   dress=async(to,up)=>{const j=++job;want=Array.from({length:N},(_,i)=>to[i]??null);const P=want.map((o,i)=>o&&done[i]!==o?pic(o):null);for(let i=0;i<N;i++){if(!P[i])continue;const im=await P[i];do await nap(45);while(j===job&&slabs[i].uK.value>0);if(j!==job)return;done[i]=null;paint(want[i],i,im);for(const q of slabs[i].t){await nap(25);if(j!==job)return;up?.(q)}done[i]=want[i]}},
   kitAt=i=>i<seat?i:i-1, // 꽂은 석판의 자리만 비우고 앞에서부터
-  ramp=(v,i)=>clamp((v-.7-i*EACH)/CUT,0,1);
+  ramp=(v,i)=>clamp((v-.7-seatOf[i]*EACH)/CUT,0,1);
  return{g,eyes,slot,dock,face,light,slabs,SC,COLS:CO,desk:[DX-DW/2,DX+DW/2,.55], // desk = 윗책상 판의 왼쪽·오른쪽·앞 끝
   mats:[side,...slabs.map(s=>s.f)],
   /* 이 판의 빛깔로(돌은 어느 작품이든 검은 돌)(어두운 사이에). 빈 돌 그림 한 장을 새로 칠한다 */
   theme(sp){hue=sp.light;col.set(hue);uC.value.copy(col);wires.forEach(w=>w.c.value.copy(col));sig.c.value.copy(col);blankX.setTransform(K,0,0,K,0,0);rock(blankX);tile(blankX,grain,256,.7,'overlay');blankT.needsUpdate=true;done.fill(null);this.ready(null)},
   /* 캐릭터 그림을 미리 그려 둔다. 한 장씩 나눠서(카드가 새겨지는 동안) 화면이 안 멈추게. 이미 칠해진 돌은 건너뛴다 */
-  ready(c,up){this.clear();cast=c;return dress(c?.list??[],up)},
+  ready(c,up){this.clear();cast=c;seat14(c?.list.length??N);return dress(c?.list??[],up)},
   get cast(){return cast&&!hero&&full()?cast:null},
   /* 꽂힌 카드에서 읽은 것 */
   read(c,t){code=c;title=t},
-  /* i 번 석판이 다 새겨져 집을 수 있나 / 그 석판의 바코드 읽기(화소에서. 폰은 막대 한 칸이 2화소뿐이라 row128 의 3화소 평균에 뭉개진다: 줄을 두 배로 늘려 읽는다) */
-  can(i){return !hero&&!!want[i]&&done[i]===want[i]&&slabs[i].uK.value>=1},
+  /* i 번 석판이 다 새겨져 집을 수 있나(폼·무기 자료가 없는 석판은 안 집힌다) / 그 석판의 바코드 읽기(화소에서. 폰은 막대 한 칸이 2화소뿐이라 row128 의 3화소 평균에 뭉개진다: 줄을 두 배로 늘려 읽는다) */
+  can(i){return !hero&&!!want[i]?.kit?.length&&done[i]===want[i]&&slabs[i].uK.value>=1},
   scan(i){const c=slabs[i].L[0].canvas,W=c.width,d=c.getContext('2d').getImageData(0,(c.height*605/CH|0)-4,W,8).data,r=new Float32Array(W*2);for(let x=0;x<W*2;x++)for(let j=0;j<8;j++)r[x]+=d[(j*W+(x>>1))*4]/8;return row128(r,W*2).t??''},
   /* i 번 석판이 둘째 칸에 꽂혀 h 로 읽혔다: 나머지를 지우고 h.kit 을 칠한다. unkit = 캐릭터로 되돌린다 */
-  kit(i,h,up){hero=h;seat=keep=i;const o=want[i];return dress(Array.from({length:N},(_,j)=>j===i?o:h.kit[kitAt(j)]??null),up)},
-  unkit(up){hero=null;return dress(cast.list,up)},
+  kit(i,h,up){hero=h;seat=keep=i;frame(N);const o=want[i];return dress(Array.from({length:N},(_,j)=>j===i?o:h.kit[kitAt(j)]??null),up)},
+  unkit(up){hero=null;frame(cast.list.length);return dress(cast.list,up)},
   get kitReady(){return !!hero&&full()},
-  last:()=>seat<hero.kit.length?hero.kit.length:hero.kit.length-1, // kit 이 놓이는 마지막 자리
+  last:()=>Math.max(...want.map((o,j)=>o&&j!==seat?seatOf[j]:0)), // kit 이 놓이는 마지막 자리
   mark:-1, // 가리키는 석판(마우스·자판)
   clear(){job++;for(const s of slabs)s.uK.value=0;names([]);named='';shot=null;hero=null;seat=keep=-1;this.mark=-1},
   /* w = 석판을 집은 뒤 지난 초(안 집었으면 -1), z = 폼·무기 신호가 간 뒤 지난 초 */
-  step(u,v,time,w=-1,z=-1){const dt=clamp(time-was,0,.05);was=time;const q0=hero?w-PK.READ:u,S=hero?{code:hero.code,title:hero.ko,list:hero.kit,head:['폼','무기','장비'].map(k=>[k,hero.kit.filter(o=>o.kind===k).length]).filter(a=>a[1]).map(a=>a.join(' ')).join(' · ')}:cast&&{code,title,list:cast.list,head:`${cast.ko} ${cast.list.length}${cast.of}`},f=q0<0?-1:Math.floor(Math.min(q0,ROW0+N*ROW+1.2)*30),fk=(hero?.code??'')+f;if(fk!==shot){shot=fk;screen(f<0?-1:f/30,S)}
-   const V=hero?z:v;let on='',busy=0;slabs.forEach((s,i)=>{const ok=want[i]&&done[i]===want[i],q=!ok||V<0&&i!==keep?0:i===keep?1:ramp(V,i),k=s.uK.value,n=q>=k?q:calm?q:Math.max(q,k-dt/.45);s.uK.value=n;on+=n>.55?1:0;if(n>0&&n<1)busy=1;s.f.emissiveIntensity=.03+(i===keep?(w>=PK.READ?.3:0):1.5*Math.exp(-Math.max(0,V-.7-i*EACH-CUT)*2.4))+(i===this.mark&&!hero?.5:0)});if(!hero&&keep>=0&&ramp(v,keep)>=1)keep=-1;
+  step(u,v,time,w=-1,z=-1){const dt=clamp(time-was,0,.05);was=time;const q0=hero?w-PK.READ:u,S=hero?{code:hero.code,title:hero.ko,list:hero.kit,head:kinds(hero.kit).map(a=>a.join(' ')).join(' · ')}:cast&&{code,title,list:cast.list,head:`${cast.ko} ${cast.list.length}${cast.of}`},f=q0<0?-1:Math.floor(Math.min(q0,ROW0+N*ROW+1.2)*30),fk=(hero?.code??'')+f;if(fk!==shot){shot=fk;screen(f<0?-1:f/30,S)}
+   const V=hero?z:v;let on='',busy=0;slabs.forEach((s,i)=>{const ok=want[i]&&done[i]===want[i],q=!ok||V<0&&i!==keep?0:i===keep?1:ramp(V,i),k=s.uK.value,n=q>=k?q:calm?q:Math.max(q,k-dt/.45);s.uK.value=n;on+=n>.55?1:0;if(n>0&&n<1)busy=1;s.f.emissiveIntensity=.03+(i===keep?(w>=PK.READ?.3:0):1.5*Math.exp(-Math.max(0,V-.7-seatOf[i]*EACH-CUT)*2.4))+(i===this.mark&&!hero?.5:0)});if(!hero&&keep>=0&&ramp(v,keep)>=1)keep=-1;
    const nm=on+(hero?'k':'')+want.map(o=>o?.art).join();if(nm!==named){named=nm;names([...on].map(Number))}
    wires[0].h.value=u<-.05?-1:Math.min(1.05,(u+.05)/.5);wires[1].h.value=V<0?-1:Math.min(1.05,V/.42);wires[2].h.value=w<PK.READ-.05?-1:Math.min(1.05,(w-PK.READ+.05)/.5);sig.h.value=V<0?-1:Math.min(V,due(N-1)+.6);
    /* 리더의 빛: 기다리는 칸은 은은하게 숨쉬고(캐릭터 칸은 석판이 나온 뒤부터), 읽으면 밝아진다 */
    const lamp=(m,a,on)=>{const e=a<0?0:ease(a/.4),s=(on?.35+(calm||a>=0?0:.16*Math.sin(time*2.6)):.05)*(1-e)+1.55*e+(calm||a<0?0:.5*e*(a<ROW0+N*ROW?.5+.5*Math.sin(time*16):0));m.color.copy(col).multiplyScalar(s);return s};core.color.copy(col).multiplyScalar(Math.max(lamp(lite,u,1),lamp(liq,w<0?-1:w-PK.READ,v>=0)));
    const sh=V<0?0:ease((V-.4)/1.2);led.color.copy(col).lerp(WHITE,.75).multiplyScalar(.45+1.7*sh);light.color.copy(col).lerp(WHITE,.85);light.intensity=2+2*sh+busy*.4},
-  END:TK.SHOW+.7+(N-1)*EACH+CUT+.3}}
+  get cells(){return cast?.list.map((_,i)=>seatOf[i])??[]},get END(){return TK.SHOW+.7+Math.max(0,...this.cells)*EACH+CUT+.3}}}

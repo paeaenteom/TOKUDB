@@ -23,13 +23,13 @@ export const CUES={
 export const labCues=m=>[at(0,'lower',.6),hit(m.LAND,'slab',1.15),...[.12,.42,.72].map((d,i)=>at(m.LAND+d,'light',.4,.94+i*.06,[-.4,0,.4][i])),
  ...[0,1,2,3].map(k=>{const i=k%2,s=k<2?-1:1;return at(m.PLUG-.12+i*.16+(s<0?.08:0)+.28,'plug',.5,.96+k*.03,s*.6)}),at(m.RUN,'surge',.7),at(m.BOOT,'boot',.55),at(m.BOOT+1.2,'read',.35)];
 /* 카드를 꺼내 태블릿에 꽂고 책상 위 석판들에 새기기까지. 한 시계로 이어지고, 앞은 turn, 뒤는 shelf 상태에서 난다 */
-export const castCues=({TK,PK,EACH,CUT,ROW,ROW0,SEATS:N})=>({slip:[at(PK.LIFT+.02,'release',.5),hit(PK.IN+.38,'plug',.5,1.05),at(PK.READ+.1,'read',.35),at(PK.READ+.45,'surge',.25,1.3)],turn:[at(.05,'release',.5),at(TK.LIFT,'seat',.4,1.1),hit(TK.IN+.4,'plug',.5,1.1),at(TK.READ+.1,'read',.35),...Array.from({length:N},(_,i)=>at(TK.READ+ROW0+i*ROW,'glyph',.16,.9+i*.03)),at(TK.SHOW-.12,'surge',.3,1.5)],
- shelf:[...Array.from({length:N},(_,i)=>at(TK.SHOW+.7+i*EACH,'glyph',.3,.84+i*.03,(i%5-2)*.25)),hit(TK.SHOW+.7+(N-1)*EACH+CUT,'done',.7)]});
+export const castCues=({TK,PK,EACH,CUT,ROW,ROW0,SEATS},cells=Array.from({length:SEATS},(_,i)=>i))=>({slip:[at(PK.LIFT+.02,'release',.5),hit(PK.IN+.38,'plug',.5,1.05),at(PK.READ+.1,'read',.35),at(PK.READ+.45,'surge',.25,1.3)],turn:[at(.05,'release',.5),at(TK.LIFT,'seat',.4,1.1),hit(TK.IN+.4,'plug',.5,1.1),at(TK.READ+.1,'read',.35),...cells.map((_,i)=>at(TK.READ+ROW0+i*ROW,'glyph',.16,.9+i*.03)),at(TK.SHOW-.12,'surge',.3,1.5)],
+ shelf:[...cells.map((c,i)=>at(TK.SHOW+.7+c*EACH,'glyph',.3,.84+i*.03,(i%5-2)*.25)),hit(TK.SHOW+.7+Math.max(...cells)*EACH+CUT,'done',.7)]});
 /* 상태가 바뀌는 순간 */
 const EDGE={read:['scan',.45],series:['accept',.7],desk:['linked',.6],screen:['open',.55],list:['open',.55],card:['tap',.6],slip:['tap',.5],sink:['back',.45],leave:['leave',.5]},DEEP=['series','carry','lab','desk','screen','list','card','turn','shelf','slip','kit'],LAB=new Set(['lab','desk','screen','list','card','turn','shelf','slip','kit']);
 
 export function makeSound(btn){
- const AC=window.AudioContext??window.webkitAudioContext;if(!AC){btn.hidden=true;return{frame(){},rub(){},play(){},load(){}}}
+ const AC=window.AudioContext??window.webkitAudioContext;if(!AC){btn.hidden=true;return{frame(){},rub(){},play(){},load(){},ready(){},cast(){},knock(){}}}
  let ctx=null,on=true,armed=false,buf={},loading=null,fx,bed,send,scene;const log=import.meta.env.DEV?[]:null,beds={},tr={};try{on=localStorage.getItem('snd')!=='0'}catch{}
  const live=()=>on&&ctx?.state==='running',shown=()=>on&&(armed||live()),label=()=>{btn.textContent=shown()?'소리 끄기':'소리 켜기'};label();
  const init=()=>{if(ctx)return;ctx=new AC();const out=ctx.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=3;out.attack.value=.012;out.release.value=.35;const vol=ctx.createGain();vol.gain.value=.6;out.connect(vol).connect(ctx.destination);
@@ -51,9 +51,11 @@ export function makeSound(btn){
   const t=ctx.currentTime;b.v.gain.setTargetAtTime(g,t,slow);b.s.playbackRate.setTargetAtTime(r,t,.12);if(cut)b.f.frequency.setTargetAtTime(cut,t,.08);if(g<.004){b.q||=t;if(t-b.q>slow*6){b.s.stop();b.v.disconnect();delete beds[n]}}else b.q=0};
  /* 표 따라가기. 건너뛰기로 시각이 훌쩍 넘어가면 그 사이 소리는 한꺼번에 쏟지 않고 버린다 */
  const track=(k,t)=>{const l=tr.k===k&&t>=tr.t?tr.t:t-.05;tr.k=k;tr.t=t;if(t-l>.3)return;for(const[q,...a]of CUES[k]??[])if(q>l&&q<=t)play(...a)};
- let was='',rub=0,rubX=0,tap=0;
+ let times=null,was='',rub=0,rubX=0,tap=0;
  return{play,load,log,beds,get live(){return live()},
-  ready(m){CUES.lab??=labCues(m);if(!CUES.turn)Object.assign(CUES,castCues(m))},
+  ready(m){CUES.lab??=labCues(m);if(!CUES.turn){times=m;Object.assign(CUES,castCues(m))}},
+  /* 이 작품의 석판이 놓인 자리(차례)대로만 소리 낸다 */
+  cast(cells){if(times)Object.assign(CUES,castCues(times,cells))},
   /* 모래를 쓰는 빠르기(판 크기 단위/초)와 자리 */
   rub(v){rub=Math.max(rub,v)},
   /* 돌끼리·돌과 판이 부딪힘 */

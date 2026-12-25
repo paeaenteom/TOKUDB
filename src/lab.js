@@ -218,7 +218,7 @@ blob(cs,.95,.7,0,0);
    const far=pin.shown;pin.t=Math.min(pin.t,PK.READ);pin.dir=-1.35;pin.wait=far?1.15:0;pin.spun=2;if(far)this.look(3,false,1.3);else if(pin.t<PK.OVER)this.look(4,false,1.1),pin.spun=3},
   PK,EACH,COLS:st.COLS,get kitEnd(){return pin?.hero?st.last()*EACH+CUT:0},get pinned(){return pin},get kitting(){return pin&&pin.dir>0?pin.t:-9},
   putBack(fast){if(!out)return this.look(1,fast);if(fast){home();this.look(1,true);return}out.hold=0;if(pin){pin.dir=-4;pin.wait=0;pin.spun=3}out.t=Math.min(out.t,TK.READ);out.dir=-Math.max(1,out.t/2.1);this.look(1,false,out.spun?2.4:1.25)},
-  get castReady(){return !!st.cast},get taking(){return out&&out.dir>0?out.t:-9},castEnd:st.END,
+  get castReady(){return !!st.cast},get taking(){return out&&out.dir>0?out.t:-9},get castEnd(){return st.END},get cells(){return st.cells},
   step(t,dt,px,py){const m=o.mesh,time=performance.now()/1000;
    /* 내려앉기: 매달려 흔들리다 천천히 닿고, 받침이 살짝 눌렸다 돌아온다 */
    const u=clamp(t/LAND,0,1),e=1-Math.pow(1-u,2.4),td=t-LAND,y=FOOT+12.2*(1-e)-(td>0?.014*Math.exp(-td*7)*Math.sin(td*15):0),sw=(1-ease(u))*.022;m.position.set(Math.sin(t*1.7)*sw*12,y+HH/2,D/2);m.rotation.set(0,Math.sin(t*1.1)*sw*1.6,Math.sin(t*1.7+.4)*sw);
