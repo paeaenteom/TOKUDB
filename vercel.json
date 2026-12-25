@@ -1,14 +1,13 @@
 {
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "cleanUrls": true,
-  "regions": [
-    "hnd1"
-  ],
-  "rewrites": [
-    { "source": "/i/(.*)", "destination": "/api/img?p=$1" },
-    { "source": "/summ/(.*)", "destination": "/api/char?p=$1" },
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/IMG", "destination": "/DB/search" },
-    { "source": "/IMG/(.*)", "destination": "/DB/search" },
-    { "source": "/DB/(.+)", "destination": "/api/meta?p=$1" }
+  "redirects": [
+    { "source": "/DB", "destination": "/", "permanent": false },
+    { "source": "/DB/(.*)", "destination": "/", "permanent": false },
+    { "source": "/IMG", "destination": "/", "permanent": false },
+    { "source": "/IMG/(.*)", "destination": "/", "permanent": false },
+    { "source": "/summ/(.*)", "destination": "/", "permanent": false }
   ]
 }

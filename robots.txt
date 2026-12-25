@@ -1,9 +1,0 @@
-User-agent: *
-Allow: /
-
-# 리졸버·프록시 엔드포인트 (사람이 볼 페이지가 아님)
-Disallow: /api/
-Disallow: /i/
-Disallow: /summ/
-
-Sitemap: https://paeaenteom.com/sitemap.xml

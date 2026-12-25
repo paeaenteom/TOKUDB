@@ -1,0 +1,9 @@
+/* 캐릭터 벽화를 그려 public/cast/<작품>-<그림>.webp(색) 와 -b.webp(깊이) 로 굳힌다. 그림을 고친 뒤 다시 돌릴 것(개발 서버가 켜져 있어야 한다).
+   node tools/murals.mjs [그림 이름들…] — 이름을 안 주면 전부. 모아 보기 = test/out/murals.png */
+import {chromium} from '@playwright/test';import fs from 'node:fs';import {CAST} from '../src/cast.js';
+const only=process.argv.slice(2),b=await chromium.launch({channel:'msedge'}),open=async()=>{const p=await b.newPage({viewport:{width:1500,height:800}});p.on('pageerror',e=>{console.error('오류',e.message);process.exitCode=1});await p.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body style="margin:0;background:#1a1c20">'}));await p.goto('http://localhost:5199/blank');return p};
+fs.mkdirSync('public/cast',{recursive:true});fs.mkdirSync('test/out',{recursive:true});let sum=0;
+const jobs=Object.entries(CAST).flatMap(([slug,c])=>c.list.flatMap(o=>[o,...o.kit]).filter(o=>!only.length||only.includes(o.art)).map(o=>({slug,o}))),done=[];
+await Promise.all([0,1,2].map(async()=>{const p=await open();for(let j;j=jobs.shift();){const{slug,o}=j,r=await p.evaluate(async({art,name})=>{const{render}=await import('/tools/mural.js'),{fnv}=await import('/src/stone.js'),i=new Image();i.src='/img/stone.webp';await i.decode();return render(art,{name,stone:i,seed:fnv(art)}).map((c,j)=>c.toDataURL('image/webp',j?.8:.84))},{art:o.art,name:o.ko.replace(/[^가-힣]/g,'')});
+ r.forEach((u,j)=>{const d=Buffer.from(u.split(',')[1],'base64');sum+=d.length;fs.writeFileSync(`public/cast/${slug}-${o.art}${j?'-b':''}.webp`,d)});done.push(`/cast/${slug}-${o.art}.webp`)}await p.close()}));
+const p=await open();await p.evaluate(async L=>{for(const u of L){const i=new Image();i.src=u+'?'+Date.now();i.style.cssText='width:298px;margin:1px';document.body.append(i);await i.decode()}},done);await p.screenshot({path:'test/out/murals.png'});await b.close();console.log(done.length+'장',(sum/1024|0)+'KB');
